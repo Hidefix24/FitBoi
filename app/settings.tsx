@@ -1,0 +1,301 @@
+import { useState } from 'react';
+import { View, Text, Pressable, ScrollView, Alert, Switch } from 'react-native';
+import * as Haptics from 'expo-haptics';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
+import * as DocumentPicker from 'expo-document-picker';
+import { Font, Type } from '@/constants/theme';
+import { BackButton } from '@/components/ui/kit';
+import { useTheme } from '@/constants/useTheme';
+import { importWorkouts, updateProfile, useStore } from '@/constants/store';
+import { parseFitNotesCSV } from '@/constants/importers';
+import type { Workout } from '@/constants/mockData';
+
+export default function SettingsScreen() {
+  const FORGE = useTheme();
+  const insets = useSafeAreaInsets();
+  const { profile } = useStore();
+  const [preview, setPreview]     = useState<Workout[] | null>(null);
+  const [fileName, setFileName]   = useState<string | null>(null);
+  const [loading, setLoading]     = useState(false);
+
+  function Row({ icon, label, sublabel, onPress, color, chevron = true }: {
+    icon: any; label: string; sublabel?: string; onPress: () => void; color?: string; chevron?: boolean;
+  }) {
+    const c = color ?? FORGE.text1;
+    return (
+      <Pressable
+        onPress={onPress}
+        style={({ pressed }) => ({
+          flexDirection: 'row', alignItems: 'center', gap: 14,
+          paddingHorizontal: 16, paddingVertical: 14,
+          backgroundColor: pressed ? 'rgba(255,255,255,0.04)' : 'transparent',
+        })}
+      >
+        <View style={{
+          width: 36, height: 36, borderRadius: 10,
+          backgroundColor: color ? `${color}20` : FORGE.bg3,
+          alignItems: 'center', justifyContent: 'center',
+        }}>
+          <Ionicons name={icon} size={19} color={c} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={{ ...Type.body, color: c }}>{label}</Text>
+          {sublabel ? <Text style={{ fontFamily: Font.medium, fontSize: 12, color: FORGE.text3, marginTop: 1 }}>{sublabel}</Text> : null}
+        </View>
+        {chevron && <Ionicons name="chevron-forward" size={16} color={FORGE.text3} />}
+      </Pressable>
+    );
+  }
+
+  function Divider() {
+    return <View style={{ height: 1, backgroundColor: FORGE.border, marginLeft: 66 }} />;
+  }
+
+  function Section({ title, children }: { title: string; children: React.ReactNode }) {
+    return (
+      <View style={{ marginBottom: 28 }}>
+        <Text style={{
+          ...Type.label,
+          paddingHorizontal: 16, marginBottom: 8,
+        }}>
+          {title}
+        </Text>
+        <View style={{
+          backgroundColor: FORGE.bg2, borderRadius: 16,
+          borderWidth: 1, borderColor: FORGE.border,
+          overflow: 'hidden', marginHorizontal: 16,
+        }}>
+          {children}
+        </View>
+      </View>
+    );
+  }
+
+  async function handlePickFile() {
+    try {
+      setLoading(true);
+      const result = await DocumentPicker.getDocumentAsync({
+        type: ['text/csv', 'text/plain', 'public.comma-separated-values-text', '*/*'],
+        copyToCacheDirectory: true,
+      });
+      if (result.canceled) { setLoading(false); return; }
+
+      const asset = result.assets[0];
+      const response = await fetch(asset.uri);
+      const content  = await response.text();
+      const parsed   = parseFitNotesCSV(content);
+
+      setFileName(asset.name);
+      setPreview(parsed);
+      setLoading(false);
+    } catch {
+      setLoading(false);
+      Alert.alert('Erreur', 'Impossible de lire le fichier.');
+    }
+  }
+
+  function handleImport() {
+    if (!preview || preview.length === 0) return;
+    const count = importWorkouts(preview);
+    setPreview(null);
+    setFileName(null);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    Alert.alert(
+      'Importé !',
+      `${count} séance${count > 1 ? 's' : ''} ajoutée${count > 1 ? 's' : ''} à ton historique.`,
+    );
+  }
+
+  return (
+    <View style={{ flex: 1, backgroundColor: FORGE.bg }}>
+      {/* Header */}
+      <View style={{
+        paddingTop: insets.top + 14, paddingBottom: 14, paddingHorizontal: 16,
+        flexDirection: 'row', alignItems: 'center', gap: 12,
+        borderBottomWidth: 1, borderBottomColor: FORGE.border,
+      }}>
+        <BackButton onPress={() => router.back()} />
+        <Text style={Type.title}>Réglages</Text>
+      </View>
+
+      <ScrollView
+        contentContainerStyle={{ paddingTop: 28, paddingBottom: insets.bottom + 48 }}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Haptiques */}
+        <Section title="Général">
+          <Pressable
+            onPress={() => {
+              const next = !(profile.hapticsEnabled !== false);
+              if (next) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+              updateProfile({ hapticsEnabled: next });
+            }}
+            style={({ pressed }) => ({
+              flexDirection: 'row', alignItems: 'center', gap: 14,
+              paddingHorizontal: 16, paddingVertical: 14,
+              backgroundColor: pressed ? 'rgba(255,255,255,0.04)' : 'transparent',
+            })}
+          >
+            <View style={{
+              width: 36, height: 36, borderRadius: 10,
+              backgroundColor: `${FORGE.accent}20`,
+              alignItems: 'center', justifyContent: 'center',
+            }}>
+              <Ionicons name="phone-portrait-outline" size={19} color={FORGE.accent} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 15, fontFamily: Font.medium, color: FORGE.text1 }}>Vibrations</Text>
+              <Text style={{ fontFamily: Font.medium, fontSize: 12, color: FORGE.text3, marginTop: 1 }}>
+                {profile.hapticsEnabled !== false ? 'Activées' : 'Désactivées'}
+              </Text>
+            </View>
+            <Switch
+              value={profile.hapticsEnabled !== false}
+              onValueChange={next => {
+                if (next) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                updateProfile({ hapticsEnabled: next });
+              }}
+              trackColor={{ false: FORGE.border2, true: `${FORGE.accent}80` }}
+              thumbColor={profile.hapticsEnabled !== false ? FORGE.accent : FORGE.text3}
+            />
+          </Pressable>
+        </Section>
+
+        {/* Données */}
+        <Section title="Données">
+          <Row
+            icon="document-attach-outline"
+            label="Importer FitNotes CSV"
+            sublabel="Sélectionner un fichier .csv depuis ton téléphone"
+            color={FORGE.accent}
+            onPress={handlePickFile}
+          />
+        </Section>
+
+        {/* Preview du fichier sélectionné */}
+        {(fileName || preview !== null) && (
+          <View style={{ marginHorizontal: 16, marginTop: -12, marginBottom: 28 }}>
+            {fileName && (
+              <View style={{
+                flexDirection: 'row', alignItems: 'center', gap: 10,
+                backgroundColor: FORGE.bg2, borderRadius: 12, padding: 12,
+                borderWidth: 1, borderColor: FORGE.border, marginBottom: 12,
+              }}>
+                <Ionicons name="document-text-outline" size={18} color={FORGE.accent} />
+                <Text style={{ flex: 1, fontSize: 13, color: FORGE.text1, fontFamily: Font.medium }} numberOfLines={1}>
+                  {fileName}
+                </Text>
+                <Pressable onPress={() => { setPreview(null); setFileName(null); }} hitSlop={8}>
+                  <Ionicons name="close-circle" size={18} color={FORGE.text3} />
+                </Pressable>
+              </View>
+            )}
+
+            {preview !== null && (
+              preview.length === 0 ? (
+                <View style={{
+                  backgroundColor: 'rgba(255,92,108,0.08)', borderRadius: 12, padding: 14,
+                  borderWidth: 1, borderColor: 'rgba(255,92,108,0.25)',
+                }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                    <Ionicons name="warning-outline" size={16} color={FORGE.danger} />
+                    <Text style={{ color: FORGE.danger, fontFamily: Font.bold, fontSize: 13 }}>Format non reconnu</Text>
+                  </View>
+                  <Text style={{ color: FORGE.text3, fontFamily: Font.medium, fontSize: 12, lineHeight: 17 }}>
+                    Vérifie que le fichier est un export FitNotes (CSV avec en-tête Date, Exercise, Category…).
+                  </Text>
+                </View>
+              ) : (
+                <View style={{
+                  backgroundColor: 'rgba(61,220,151,0.07)', borderRadius: 12, padding: 14,
+                  borderWidth: 1, borderColor: 'rgba(61,220,151,0.25)', marginBottom: 12,
+                }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+                    <Ionicons name="checkmark-circle-outline" size={16} color={FORGE.success} />
+                    <Text style={{ color: FORGE.success, fontFamily: Font.bold, fontSize: 14 }}>
+                      {preview.length} séance{preview.length > 1 ? 's' : ''} détectée{preview.length > 1 ? 's' : ''}
+                    </Text>
+                  </View>
+                  {preview.slice(0, 4).map(w => (
+                    <Text key={w.id} style={{ fontFamily: Font.medium, fontSize: 12, color: FORGE.text2, marginBottom: 3 }}>
+                      · {w.date} — {w.name}
+                      <Text style={{ color: FORGE.text3 }}> ({w.exercises.reduce((s, e) => s + e.sets.length, 0)} séries)</Text>
+                    </Text>
+                  ))}
+                  {preview.length > 4 && (
+                    <Text style={{ fontFamily: Font.medium, fontSize: 11, color: FORGE.text3, marginTop: 4 }}>
+                      ... et {preview.length - 4} autre{preview.length - 4 > 1 ? 's' : ''}
+                    </Text>
+                  )}
+                </View>
+              )
+            )}
+
+            {preview !== null && preview.length > 0 && (
+              <Pressable
+                onPress={handleImport}
+                style={({ pressed }) => ({
+                  padding: 16, borderRadius: 14, backgroundColor: FORGE.accent,
+                  alignItems: 'center', opacity: pressed ? 0.85 : 1,
+                })}
+              >
+                <Text style={{ fontSize: 15, fontFamily: Font.bold, color: FORGE.onAccent }}>
+                  Importer {preview.length} séance{preview.length > 1 ? 's' : ''}
+                </Text>
+              </Pressable>
+            )}
+          </View>
+        )}
+
+        {/* Guide */}
+        <Section title="Comment importer depuis FitNotes">
+          {[
+            { icon: 'settings-outline' as const,       text: 'Dans FitNotes : Paramètres → Exporter CSV' },
+            { icon: 'folder-open-outline' as const,    text: 'Le fichier .csv est enregistré dans tes fichiers ou partagé par email' },
+            { icon: 'document-attach-outline' as const, text: 'Reviens ici et appuie sur « Importer FitNotes CSV »' },
+            { icon: 'cloud-upload-outline' as const,   text: "Sélectionne le fichier et confirme l'import" },
+          ].map((step, i) => (
+            <View key={i}>
+              {i > 0 && <Divider />}
+              <View style={{
+                flexDirection: 'row', alignItems: 'flex-start', gap: 14,
+                paddingHorizontal: 16, paddingVertical: 13,
+              }}>
+                <View style={{
+                  width: 28, height: 28, borderRadius: 14,
+                  backgroundColor: FORGE.accentDim, alignItems: 'center', justifyContent: 'center', marginTop: 1,
+                }}>
+                  <Text style={{ fontSize: 11, fontFamily: Font.extrabold, color: FORGE.accent }}>{i + 1}</Text>
+                </View>
+                <Text style={{ flex: 1, fontFamily: Font.medium, fontSize: 13, color: FORGE.text2, lineHeight: 19 }}>{step.text}</Text>
+              </View>
+            </View>
+          ))}
+        </Section>
+
+        {/* App */}
+        <Section title="Application">
+          <Row icon="barbell-outline" label="FitBoi" sublabel="Version 1.0" color={FORGE.cyan} onPress={() => {}} chevron={false} />
+          <Divider />
+          <Text style={{ fontFamily: Font.medium, fontSize: 12, color: FORGE.text3, lineHeight: 18, paddingHorizontal: 16, paddingVertical: 13 }}>
+            Images et mouvements 3D : talktofit-3d-exercises, © 2026 Mustafa Cihat Aykaş, et gym3d, © 2026 devteamdrew (licence MIT). Noms adaptés de MoveKit (CC BY 4.0).
+          </Text>
+        </Section>
+      </ScrollView>
+
+      {loading && (
+        <View style={{
+          position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+          backgroundColor: 'rgba(0,0,0,0.5)', alignItems: 'center', justifyContent: 'center',
+        }}>
+          <View style={{ backgroundColor: FORGE.bg2, borderRadius: 16, padding: 24, alignItems: 'center', gap: 12 }}>
+            <Ionicons name="cloud-upload-outline" size={32} color={FORGE.accent} />
+            <Text style={{ color: FORGE.text1, fontFamily: Font.semibold, fontSize: 14 }}>Lecture du fichier…</Text>
+          </View>
+        </View>
+      )}
+    </View>
+  );
+}

@@ -1,0 +1,20 @@
+// Images tirées des modèles 3D des mouvements (licence : assets/exercises/LICENSE.txt).
+export const EQUIPMENT_IMAGES: Record<string, number> = {
+  'Barre': require('../assets/equipment/barre.webp'),
+  'Haltères': require('../assets/equipment/halteres.webp'),
+  'Poulie': require('../assets/equipment/poulie.webp'),
+  'Machine': require('../assets/equipment/machine.webp'),
+  'Barre guidée': require('../assets/equipment/barre-guidee.webp'),
+  'Kettlebell': require('../assets/equipment/kettlebell.webp'),
+  'Sans matériel': require('../assets/equipment/sans-materiel.webp'),
+  'Barre fixe': require('../assets/equipment/barre-fixe.webp'),
+  'Barre parallèles': require('../assets/equipment/barres-paralleles.webp'),
+  'Élastique': require('../assets/equipment/elastique.webp'),
+  'Sangles': require('../assets/equipment/sangles.webp'),
+  'Banc': require('../assets/equipment/banc.webp'),
+  'Disque': require('../assets/equipment/disque.webp'),
+  'Ballon': require('../assets/equipment/ballon.webp'),
+  'Corde': require('../assets/equipment/corde.webp'),
+  'Sac à dos': require('../assets/equipment/sac-a-dos.webp'),
+  'Appareil de cardio': require('../assets/equipment/appareil-de-cardio.webp'),
+};
