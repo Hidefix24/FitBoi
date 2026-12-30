@@ -12,6 +12,12 @@ export function isNewer(latest: string, current: string): boolean {
   return false;
 }
 
+/** Vrai pour tout fichier téléchargé qui n'est pas un APK complet plus récent que l'app. */
+export function isLeftover(file: string, current: string): boolean {
+  const version = /^FitBoi-([\d.]+)\.apk$/.exec(file)?.[1];
+  return !version || !isNewer(version, current);
+}
+
 /** Dernière version publiée si elle est plus récente, sinon null. */
 export async function findUpdate(current: string): Promise<{ version: string; url: string } | null> {
   const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`);

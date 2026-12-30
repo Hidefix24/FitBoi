@@ -2,7 +2,7 @@
 import assert from 'node:assert';
 import test from 'node:test';
 // @ts-ignore Node exige l'extension
-import { findUpdate, isNewer } from '../constants/update.ts';
+import { findUpdate, isLeftover, isNewer } from '../constants/update.ts';
 
 test('isNewer', () => {
   assert(isNewer('v1.0.10', '1.0.9'));
@@ -10,6 +10,13 @@ test('isNewer', () => {
   assert(!isNewer('v1.0.9', '1.0.9'));
   assert(!isNewer('v1.0.9', '1.0.10'));
   assert(!isNewer('test', '1.0.0'));
+});
+
+test('isLeftover', () => {
+  assert(isLeftover('FitBoi-1.0.4.apk', '1.0.4'));
+  assert(isLeftover('FitBoi-1.0.3.apk', '1.0.4'));
+  assert(isLeftover('FitBoi-1.0.5.apk.part', '1.0.4'));
+  assert(!isLeftover('FitBoi-1.0.5.apk', '1.0.4'));
 });
 
 test('findUpdate', async () => {
