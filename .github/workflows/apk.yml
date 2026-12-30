@@ -28,6 +28,8 @@ jobs:
           distribution: temurin
           java-version: 17
       - run: npm ci
+      # Fichier créé par « expo start », absent du dépôt.
+      - run: echo '/// <reference types="expo/types" />' > expo-env.d.ts
       - run: npx tsc --noEmit
 
       - name: Numéro de version
