@@ -12,6 +12,7 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "com.hidefix24.fitboi",
       "adaptiveIcon": {
         "backgroundColor": "#0F0A18",
         "foregroundImage": "./assets/images/android-icon-foreground.png",

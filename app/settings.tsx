@@ -4,6 +4,7 @@ import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
+import Constants from 'expo-constants';
 import * as DocumentPicker from 'expo-document-picker';
 import { Font, Type } from '@/constants/theme';
 import { BackButton } from '@/components/ui/kit';
@@ -277,7 +278,7 @@ export default function SettingsScreen() {
 
         {/* App */}
         <Section title="Application">
-          <Row icon="barbell-outline" label="FitBoi" sublabel="Version 1.0" color={FORGE.cyan} onPress={() => {}} chevron={false} />
+          <Row icon="barbell-outline" label="FitBoi" sublabel={`Version ${Constants.expoConfig?.version}`} color={FORGE.cyan} onPress={() => {}} chevron={false} />
           <Divider />
           <Text style={{ fontFamily: Font.medium, fontSize: 12, color: FORGE.text3, lineHeight: 18, paddingHorizontal: 16, paddingVertical: 13 }}>
             Images et mouvements 3D : talktofit-3d-exercises, © 2026 Mustafa Cihat Aykaş, et gym3d, © 2026 devteamdrew (licence MIT). Noms adaptés de MoveKit (CC BY 4.0).

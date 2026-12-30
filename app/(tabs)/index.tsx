@@ -11,6 +11,7 @@ import { Card, NeonButton, ProgressBar, RankBadge } from '@/components/ui/kit';
 
 import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { BodyMap } from '@/components/BodyMap';
+import { UpdateBanner } from '@/components/UpdateBanner';
 
 const DAYS_FR = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
 
@@ -101,6 +102,8 @@ export default function HomeScreen() {
             'On lance la semaine ?'}
         </Text>
       </View>
+
+      <UpdateBanner />
 
       {last && !active && (
         <Pressable accessibilityRole="button" onPress={() => router.push('/seance')}>

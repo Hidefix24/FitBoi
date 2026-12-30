@@ -45,6 +45,11 @@ app-example
 # Dépôt public : tout est bloqué à la racine, sauf cette liste
 /*
 !/.gitignore
+!/.github/
+/.github/*
+!/.github/workflows/
+/.github/workflows/*
+!/.github/workflows/apk.yml
 !/README.md
 !/app/
 !/assets/
