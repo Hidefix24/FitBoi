@@ -6,16 +6,21 @@ import { File } from 'expo-file-system';
 import { useReducedMotion } from 'react-native-reanimated';
 import { FORGE, Font, Type } from '@/constants/theme';
 import { currentSlug, movementNames } from '@/constants/movekit';
+import { useStore } from '@/constants/store';
 import movementFiles from '@/constants/movementFiles.json';
+import womenMovementFiles from '@/constants/movementFilesFemale.json';
 import MovementPlayer from './MovementPlayer';
 
 const assets = require.context('../assets/movements', true, /\.bin$/);
 
 /** Adresses lisibles par le lecteur 3D. Une page intégrée ne peut pas ouvrir les fichiers de l’app : ils lui sont transmis en entier. */
-async function movementUrls(slug: string) {
-  const names = [`clips/${slug}`, 'shared/skin', ...(movementFiles as Record<string, string[]>)[slug].map(name => `shared/${name}`)];
+async function movementUrls(slug: string, female: boolean) {
+  const shared: Record<string, string[]> = female ? womenMovementFiles : movementFiles;
+  const names = [`clips/${slug}`, 'shared/skin', ...shared[slug].map(name => `shared/${name}`)];
+  // Le lecteur demande les mêmes noms pour les deux corps.
+  const women: Record<string, string> = { [`clips/${slug}`]: `clips-female/${slug}`, 'shared/skin': 'shared/skin-female' };
   return Object.fromEntries(await Promise.all(names.map(async name => {
-    const asset = Asset.fromModule(assets(`./${name}.bin`));
+    const asset = Asset.fromModule(assets(`./${(female && women[name]) || name}.bin`));
     if (Platform.OS === 'web') return [name, asset.uri];
     await asset.downloadAsync();
     return [name, `data:application/octet-stream;base64,${await new File(asset.localUri!).base64()}`];
@@ -23,13 +28,14 @@ async function movementUrls(slug: string) {
 }
 
 export function Preview({ slug, aspectRatio = 0.9 }: { slug: string; aspectRatio?: number }) {
+  const female = useStore().profile.sex === 'F';
   const [files, setFiles] = useState<Record<string, string> | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     let active = true;
-    movementUrls(slug).then(urls => { if (active) setFiles(urls); }, () => { if (active) setFailed(true); });
+    movementUrls(slug, female).then(urls => { if (active) setFiles(urls); }, () => { if (active) setFailed(true); });
     return () => { active = false; };
-  }, [slug]);
+  }, [slug, female]);
   if (failed) return <Text style={Type.body}>Mouvement indisponible. Ferme cette fenêtre et réessaie.</Text>;
   return (
     <>

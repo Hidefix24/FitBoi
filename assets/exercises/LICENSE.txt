@@ -1,4 +1,4 @@
-Images (assets/exercises), mouvements 3D (assets/movements) et lecteur 3D (components/player) tirés de https://github.com/cihataykas/talktofit-3d-exercises
+Images (assets/exercises, assets/exercises-female), mouvements 3D (assets/movements) et lecteur 3D (components/player) tirés de https://github.com/cihataykas/talktofit-3d-exercises
 
 MIT License
 

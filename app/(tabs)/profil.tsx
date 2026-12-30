@@ -223,7 +223,7 @@ export default function ProfilScreen() {
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: FORGE.border }}>
               <Ionicons name="body-outline" size={16} color={FORGE.pink} />
-              <Text style={{ flex: 1, fontFamily: Font.medium, fontSize: 13, color: FORGE.text1 }}>Sexe (pour les rangs)</Text>
+              <Text style={{ flex: 1, fontFamily: Font.medium, fontSize: 13, color: FORGE.text1 }}>Silhouettes</Text>
               {(['H', 'F'] as const).map(s => (
                 <Pressable key={s} onPress={() => updateProfile({ sex: s })} accessibilityRole="button" accessibilityState={{ selected: profile.sex === s }} hitSlop={6} style={{ paddingHorizontal: 8, paddingVertical: 10, borderRadius: 8, backgroundColor: profile.sex === s ? FORGE.accent : 'rgba(255,255,255,0.05)' }}>
                   <Text style={{ fontFamily: Font.semibold, fontSize: 12, color: profile.sex === s ? '#061019' : FORGE.text3 }}>{s === 'H' ? 'Homme' : 'Femme'}</Text>

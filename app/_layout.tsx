@@ -14,7 +14,8 @@ import {
   Inter_900Black,
 } from '@expo-google-fonts/inter';
 import { useTheme } from '@/constants/useTheme';
-import { loadPersistedState } from '@/constants/store';
+import { loadPersistedState, useStore } from '@/constants/store';
+import { Onboarding } from '@/components/Onboarding';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -24,6 +25,7 @@ export const unstable_settings = {
 
 export default function RootLayout() {
   const FORGE = useTheme();
+  const { profile } = useStore();
   const [ready, setReady] = useState(false);
   const [fontsLoaded, fontsError] = useFonts({
     Inter_400Regular,
@@ -55,6 +57,7 @@ export default function RootLayout() {
       notification: FORGE.accent,
     },
   };
+  if (!profile.onboardingDone) return <><Onboarding /><StatusBar style="light" /></>;
   return (
     <ThemeProvider value={FitBoiTheme}>
       <Stack>
