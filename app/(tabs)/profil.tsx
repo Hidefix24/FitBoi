@@ -181,7 +181,7 @@ export default function ProfilScreen() {
               {[...lastMetrics].reverse().map((m, i) => (
                 <View key={m.id} style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end' }}>
                   <Text numberOfLines={1} style={{ ...Type.micro, marginBottom: 4, fontVariant: ['tabular-nums'] }}>{String(m.weight ?? '').replace('.', ',')}</Text>
-                  <View style={{ width: '100%', height: 12 + (((m.weight ?? 0) - minWeight) / weightRange) * 28, borderRadius: 4, backgroundColor: i === lastMetrics.length - 1 ? FORGE.accent : 'rgba(89,185,249,0.25)' }} />
+                  <View style={{ width: '100%', height: 12 + (((m.weight ?? 0) - minWeight) / weightRange) * 28, borderRadius: 4, backgroundColor: i === lastMetrics.length - 1 ? FORGE.accent : 'rgba(172,139,239,0.25)' }} />
                 </View>
               ))}
             </View>
@@ -194,8 +194,8 @@ export default function ProfilScreen() {
               value={weightInput} onChangeText={setWeightInput} placeholder="Poids (kg)" placeholderTextColor={FORGE.text3}
               keyboardType="decimal-pad" onSubmitEditing={saveWeight} style={{ ...inputStyle, flex: 1 }}
             />
-            <Pressable onPress={saveWeight} accessibilityRole="button" accessibilityLabel="Ajouter le poids" style={({ pressed }) => ({ backgroundColor: FORGE.accent, borderRadius: 12, width: 48, height: 48, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}>
-              <Ionicons name="add" size={20} color="#061019" />
+            <Pressable onPress={saveWeight} accessibilityRole="button" accessibilityLabel="Ajouter le poids" style={({ pressed }) => ({ backgroundColor: FORGE.accentFill, borderRadius: 12, width: 48, height: 48, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}>
+              <Ionicons name="add" size={20} color={FORGE.onAccentFill} />
             </Pressable>
           </View>
           {delta !== 0 && (
@@ -225,8 +225,8 @@ export default function ProfilScreen() {
               <Ionicons name="body-outline" size={16} color={FORGE.pink} />
               <Text style={{ flex: 1, fontFamily: Font.medium, fontSize: 13, color: FORGE.text1 }}>Silhouettes</Text>
               {(['H', 'F'] as const).map(s => (
-                <Pressable key={s} onPress={() => updateProfile({ sex: s })} accessibilityRole="button" accessibilityState={{ selected: profile.sex === s }} hitSlop={6} style={{ paddingHorizontal: 8, paddingVertical: 10, borderRadius: 8, backgroundColor: profile.sex === s ? FORGE.accent : 'rgba(255,255,255,0.05)' }}>
-                  <Text style={{ fontFamily: Font.semibold, fontSize: 12, color: profile.sex === s ? '#061019' : FORGE.text3 }}>{s === 'H' ? 'Homme' : 'Femme'}</Text>
+                <Pressable key={s} onPress={() => updateProfile({ sex: s })} accessibilityRole="button" accessibilityState={{ selected: profile.sex === s }} hitSlop={6} style={{ paddingHorizontal: 8, paddingVertical: 10, borderRadius: 8, backgroundColor: profile.sex === s ? FORGE.accentFill : 'rgba(255,255,255,0.05)' }}>
+                  <Text style={{ fontFamily: Font.semibold, fontSize: 12, color: profile.sex === s ? FORGE.onAccentFill : FORGE.text3 }}>{s === 'H' ? 'Homme' : 'Femme'}</Text>
                 </Pressable>
               ))}
             </View>
@@ -265,8 +265,8 @@ export default function ProfilScreen() {
               <Pressable onPress={() => setEditName(false)} style={{ flex: 1, padding: 13, borderRadius: 12, borderWidth: 1, borderColor: FORGE.border2, alignItems: 'center' }}>
                 <Text style={{ fontFamily: Font.semibold, color: FORGE.text2 }}>Annuler</Text>
               </Pressable>
-              <Pressable onPress={() => { if (nameInput.trim()) updateProfile({ name: nameInput.trim() }); setEditName(false); }} style={{ flex: 1, padding: 13, borderRadius: 12, backgroundColor: FORGE.accent, alignItems: 'center' }}>
-                <Text style={{ fontFamily: Font.bold, color: '#061019' }}>Enregistrer</Text>
+              <Pressable onPress={() => { if (nameInput.trim()) updateProfile({ name: nameInput.trim() }); setEditName(false); }} style={{ flex: 1, padding: 13, borderRadius: 12, backgroundColor: FORGE.accentFill, alignItems: 'center' }}>
+                <Text style={{ fontFamily: Font.bold, color: FORGE.onAccentFill }}>Enregistrer</Text>
               </Pressable>
             </View>
           </View>

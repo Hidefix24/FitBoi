@@ -102,11 +102,11 @@ export function WorkoutCalendar({ visible, onClose, workouts }: Props) {
                     <Pressable key={col} onPress={() => setSelectedDate(isSelected ? null : ds)} style={{ flex: 1, height: 44, alignItems: 'center', justifyContent: 'center' }}>
                       <View style={{
                         width: 30, height: 30, borderRadius: 15,
-                        backgroundColor: isSelected ? FORGE.accent : isToday ? 'rgba(255,255,255,0.05)' : 'transparent',
+                        backgroundColor: isSelected ? FORGE.accentFill : isToday ? 'rgba(255,255,255,0.05)' : 'transparent',
                         borderWidth: isToday && !isSelected ? 1 : 0, borderColor: FORGE.accent,
                         alignItems: 'center', justifyContent: 'center',
                       }}>
-                        <Text style={{ fontSize: 13, fontFamily: hasWorkout || isToday ? Font.bold : Font.regular, color: isSelected ? FORGE.onAccent : hasWorkout ? FORGE.text1 : isToday ? FORGE.accent : FORGE.text2 }}>
+                        <Text style={{ fontSize: 13, fontFamily: hasWorkout || isToday ? Font.bold : Font.regular, color: isSelected ? FORGE.onAccentFill : hasWorkout ? FORGE.text1 : isToday ? FORGE.accent : FORGE.text2 }}>
                           {day}
                         </Text>
                       </View>

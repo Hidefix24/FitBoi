@@ -238,11 +238,11 @@ export default function SettingsScreen() {
               <Pressable
                 onPress={handleImport}
                 style={({ pressed }) => ({
-                  padding: 16, borderRadius: 14, backgroundColor: FORGE.accent,
+                  padding: 16, borderRadius: 14, backgroundColor: FORGE.accentFill,
                   alignItems: 'center', opacity: pressed ? 0.85 : 1,
                 })}
               >
-                <Text style={{ fontSize: 15, fontFamily: Font.bold, color: FORGE.onAccent }}>
+                <Text style={{ fontSize: 15, fontFamily: Font.bold, color: FORGE.onAccentFill }}>
                   Importer {preview.length} séance{preview.length > 1 ? 's' : ''}
                 </Text>
               </Pressable>

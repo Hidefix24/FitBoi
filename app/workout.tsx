@@ -17,7 +17,7 @@ import { FORGE, BarlowFonts, Font, Type } from '@/constants/theme';
 import { useHaptics } from '@/constants/useHaptics';
 import { MUSCLE_COLORS, type Exercise, type Workout, type WorkoutExercise, type SetType, type ExerciseSet } from '@/constants/mockData';
 import {
-  addExercise, addSet, removeLastSet, removeExercise, finishWorkout, useStore,
+  addExercise, addSet, removeLastSet, removeExercise, finishWorkout, cancelWorkout, useStore,
   updateActiveSet, deleteActiveSet, getAllExercises, setActiveExerciseNotes, swapActiveExercise, setExerciseRestTimer,
 } from '@/constants/store';
 import { estimate1RM, sameExercise, xpForWorkout, lastWorkoutForExercise, computePlayer } from '@/constants/gamification';
@@ -125,6 +125,7 @@ export default function WorkoutScreen() {
   const [exSearch, setExSearch] = useState('');
   const [equipment, setEquipment] = useState<string | null>(null);
   const [showFinish, setShowFinish] = useState(false);
+  const [showCancel, setShowCancel] = useState(false);
   const [workoutName, setWorkoutName] = useState(active?.name ?? 'Séance libre');
   const [inputs, setInputs] = useState<Record<number, { kg: string; reps: string; rir: number | null; type: SetType }>>({});
   // Accordéon : un seul exercice déplié à la fois, les autres restent en bande.
@@ -259,8 +260,8 @@ export default function WorkoutScreen() {
           <Timer startTime={active.startTime} />
           <Text numberOfLines={1} style={{ fontSize: 13, fontFamily: Font.medium, color: FORGE.text2 }}>{workoutName}</Text>
         </View>
-        <Pressable onPress={() => { haptic.heavy(); setShowFinish(true); }} hitSlop={4} accessibilityRole="button" accessibilityLabel="Terminer la séance" style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: FORGE.accent, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 3, borderColor: '#308FCC' }}>
-          <Ionicons name="checkmark" size={25} color={FORGE.bg} />
+        <Pressable onPress={() => { haptic.heavy(); setShowFinish(true); }} hitSlop={4} accessibilityRole="button" accessibilityLabel="Terminer la séance" style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: FORGE.accentFill, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 3, borderColor: '#3D1F6C' }}>
+          <Ionicons name="checkmark" size={25} color={FORGE.onAccentFill} />
         </Pressable>
       </View>
 
@@ -492,6 +493,10 @@ export default function WorkoutScreen() {
         })}
 
         <NeonButton label="Exercices" icon="add" onPress={() => { setSwapIdx(null); setShowAddEx(true); }} />
+        <Pressable accessibilityRole="button" onPress={() => { haptic.selection(); if (totalSets) setShowCancel(true); else cancelWorkout(); }}
+          style={({ pressed }) => ({ minHeight: 48, marginTop: 12, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
+          <Text style={{ fontFamily: Font.bold, fontSize: 14, color: FORGE.danger }}>Annuler la séance</Text>
+        </Pressable>
       </ScrollView>
 
       {/* Add / swap exercise modal */}
@@ -578,8 +583,29 @@ export default function WorkoutScreen() {
                 });
                 setShowFinish(false);
                 finishWorkout(workoutName.trim() || 'Séance libre');
-              }} style={{ flex: 1, padding: 15, borderRadius: 14, backgroundColor: FORGE.lime, alignItems: 'center' }}>
-                <Text style={{ fontSize: 14, fontFamily: Font.black, color: FORGE.onAccent }}>ENREGISTRER</Text>
+              }} style={{ flex: 1, padding: 15, borderRadius: 14, backgroundColor: FORGE.accentFill, alignItems: 'center' }}>
+                <Text style={{ fontSize: 14, fontFamily: Font.black, color: FORGE.onAccentFill }}>ENREGISTRER</Text>
+              </Pressable>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      {/* Cancel workout */}
+      <Modal visible={showCancel} animationType={reduceMotion ? "none" : "fade"} transparent onRequestClose={() => setShowCancel(false)}>
+        <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end' }} onPress={() => setShowCancel(false)}>
+          <Pressable onPress={() => {}} style={{ backgroundColor: FORGE.bg2, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 22, paddingBottom: insets.bottom + 22, borderTopWidth: 1, borderTopColor: FORGE.border2 }}>
+            <View style={{ width: 38, height: 4, borderRadius: 2, backgroundColor: FORGE.border2, alignSelf: 'center', marginBottom: 16 }} />
+            <Text style={{ fontSize: 17, fontFamily: Font.extrabold, color: FORGE.text1, marginBottom: 4 }}>Annuler la séance ?</Text>
+            <Text style={{ fontFamily: Font.medium, fontSize: 13, color: FORGE.text3, marginBottom: 18 }}>
+              {totalSets > 1 ? `Tes ${totalSets} séries seront perdues.` : 'Ta série sera perdue.'}
+            </Text>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <Pressable accessibilityRole="button" onPress={() => setShowCancel(false)} style={{ flex: 1, padding: 14, borderRadius: 12, borderWidth: 1, borderColor: FORGE.border2, alignItems: 'center' }}>
+                <Text style={{ fontFamily: Font.bold, color: FORGE.text2 }}>Continuer</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" onPress={() => { haptic.warning(); setShowCancel(false); cancelWorkout(); }} style={{ flex: 1, padding: 14, borderRadius: 12, backgroundColor: FORGE.danger, alignItems: 'center' }}>
+                <Text style={{ fontFamily: Font.extrabold, color: FORGE.onAccent }}>Tout effacer</Text>
               </Pressable>
             </View>
           </Pressable>
@@ -626,8 +652,8 @@ export default function WorkoutScreen() {
                 <Pressable onPress={() => { if (editSet) { deleteActiveSet(editSet.exIdx, editSet.setIdx); setPrFlash(null); setEditSet(null); } }} style={{ flex: 1, padding: 13, borderRadius: 11, backgroundColor: FORGE.dangerDim, alignItems: 'center' }}>
                   <Text style={{ color: FORGE.danger, fontFamily: Font.bold }}>Supprimer</Text>
                 </Pressable>
-                <Pressable onPress={() => { if (editSet) { const w = parseFloat(editSet.weight.replace(',', '.')) || 0; const r = parseInt(editSet.reps, 10) || 0; if (r > 0) { updateActiveSet(editSet.exIdx, editSet.setIdx, { weight: w, reps: r }); setPrFlash(null); } setEditSet(null); } }} style={{ flex: 1, padding: 13, borderRadius: 11, backgroundColor: FORGE.lime, alignItems: 'center' }}>
-                  <Text style={{ color: FORGE.onAccent, fontFamily: Font.extrabold }}>Enregistrer</Text>
+                <Pressable onPress={() => { if (editSet) { const w = parseFloat(editSet.weight.replace(',', '.')) || 0; const r = parseInt(editSet.reps, 10) || 0; if (r > 0) { updateActiveSet(editSet.exIdx, editSet.setIdx, { weight: w, reps: r }); setPrFlash(null); } setEditSet(null); } }} style={{ flex: 1, padding: 13, borderRadius: 11, backgroundColor: FORGE.accentFill, alignItems: 'center' }}>
+                  <Text style={{ color: FORGE.onAccentFill, fontFamily: Font.extrabold }}>Enregistrer</Text>
                 </Pressable>
               </View>
             </View>

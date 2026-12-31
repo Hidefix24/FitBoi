@@ -40,8 +40,8 @@ export function AvatarEditor({ onClose }: { onClose: () => void }) {
           <ScrollView style={{ flexShrink: 1, borderTopWidth: 1, borderTopColor: FORGE.border2 }} contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 20, gap: 20 }}>
             {profile.photoUri && (
               <Pressable onPress={() => { haptic.selection(); updateProfile({ photoUri: null }); }} accessibilityRole="button"
-                style={({ pressed }) => ({ minHeight: 48, padding: 12, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: FORGE.accent, opacity: pressed ? 0.8 : 1 })}>
-                <Text style={{ fontFamily: Font.bold, fontSize: 14, textAlign: 'center', color: FORGE.onAccent }}>Retirer ma photo et afficher le personnage</Text>
+                style={({ pressed }) => ({ minHeight: 48, padding: 12, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: FORGE.accentFill, opacity: pressed ? 0.8 : 1 })}>
+                <Text style={{ fontFamily: Font.bold, fontSize: 14, textAlign: 'center', color: FORGE.onAccentFill }}>Retirer ma photo et afficher le personnage</Text>
               </Pressable>
             )}
             {SECTIONS.map(({ key, title, options, color }) => (

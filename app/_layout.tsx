@@ -57,7 +57,7 @@ export default function RootLayout() {
       notification: FORGE.accent,
     },
   };
-  if (!profile.onboardingDone) return <><Onboarding /><StatusBar style="light" /></>;
+  if (!profile.onboarded) return <><Onboarding /><StatusBar style="light" /></>;
   return (
     <ThemeProvider value={FitBoiTheme}>
       <Stack>

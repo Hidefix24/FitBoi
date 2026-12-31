@@ -90,7 +90,7 @@ export function BackButton({ onPress }: { onPress: () => void }) {
 }
 
 // ─── Buttons ──────────────────────────────────────────────────────────────
-export function NeonButton({ label, icon, onPress, color = FORGE.accent, textColor = '#061019', style, disabled }: {
+export function NeonButton({ label, icon, onPress, color = FORGE.accentFill, textColor = FORGE.onAccentFill, style, disabled }: {
   label: string; icon?: keyof typeof Ionicons.glyphMap; onPress: () => void;
   color?: string; textColor?: string; style?: StyleProp<ViewStyle>; disabled?: boolean;
 }) {
@@ -110,7 +110,7 @@ export function NeonButton({ label, icon, onPress, color = FORGE.accent, textCol
         flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
         backgroundColor: color, borderRadius: Radius.md, paddingVertical: 14, paddingHorizontal: 16,
         minHeight: 54, borderBottomWidth: 3,
-        borderBottomColor: color === FORGE.accent ? '#3595D7' : 'rgba(0,0,0,0.2)',
+        borderBottomColor: color === FORGE.accentFill ? '#3D1F6C' : 'rgba(0,0,0,0.2)',
       }, motion]}>
         {icon && <Ionicons name={icon} size={18} color={textColor} />}
         <Text style={{ fontFamily: Font.bold, fontSize: 16, color: textColor, flexShrink: 1, textAlign: 'center', letterSpacing: -0.2 }}>

@@ -174,9 +174,9 @@ export default function HomeScreen() {
                   </View>
                 </View>
                 {canClaim ? (
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: FORGE.accent, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 5 }}>
-                    <Text style={{ fontFamily: Font.bold, fontSize: 12, color: '#061019' }}>+{q.xp} XP</Text>
-                    <Ionicons name="checkmark" size={11} color="#061019" />
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: FORGE.accentFill, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 5 }}>
+                    <Text style={{ fontFamily: Font.bold, fontSize: 12, color: FORGE.onAccentFill }}>+{q.xp} XP</Text>
+                    <Ionicons name="checkmark" size={11} color={FORGE.onAccentFill} />
                   </View>
                 ) : (
                   <Text style={{ ...Type.label, color: q.claimed ? FORGE.success : FORGE.accentTint }}>{q.claimed ? 'Reçu' : `+${q.xp} XP`}</Text>

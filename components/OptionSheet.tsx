@@ -49,7 +49,7 @@ export function OptionSheet({ label, options, value, detail, images, onChange, o
                     flexDirection: 'row', alignItems: 'center', gap: 10,
                     paddingHorizontal: 22, paddingVertical: 16,
                     borderTopWidth: i > 0 ? 1 : 0, borderTopColor: FORGE.border,
-                    backgroundColor: pressed ? FORGE.accentDim : selected ? 'rgba(89,185,249,0.08)' : 'transparent',
+                    backgroundColor: pressed ? FORGE.accentDim : selected ? 'rgba(172,139,239,0.08)' : 'transparent',
                   })}>
                   <Text style={{ flex: 1, fontSize: 16, fontFamily: selected ? Font.bold : Font.regular, color: selected ? FORGE.accent : FORGE.text1 }}>{option}</Text>
                   {detail && <Text style={{ fontSize: 13, fontFamily: Font.medium, color: FORGE.text3 }}>{detail(option)}</Text>}

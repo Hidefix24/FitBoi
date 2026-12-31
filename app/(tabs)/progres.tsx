@@ -150,7 +150,7 @@ export default function ProgresScreen() {
                         <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: Font.semibold, fontSize: 11, color: isLast ? FORGE.accent : FORGE.text2, marginBottom: 4 }}>
                           {w.volume >= 1000 ? `${(w.volume / 1000).toFixed(0)} t` : w.volume > 0 ? Math.round(w.volume) : ''}
                         </Text>
-                        <View style={{ width: '100%', height: h, borderTopLeftRadius: 16, borderTopRightRadius: 16, backgroundColor: !w.volume ? FORGE.bg4 : isLast ? FORGE.accent : '#3777A8' }} />
+                        <View style={{ width: '100%', height: h, borderTopLeftRadius: 16, borderTopRightRadius: 16, backgroundColor: !w.volume ? FORGE.bg4 : isLast ? FORGE.accent : FORGE.accentFill }} />
                       </View>
                     );
                   })}

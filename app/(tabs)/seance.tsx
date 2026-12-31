@@ -164,7 +164,7 @@ export default function HistoriqueScreen() {
           padding:         16,
           backgroundColor: FORGE.accentDim,
           borderWidth:     1,
-          borderColor:     'rgba(89,185,249,0.2)',
+          borderColor:     'rgba(172,139,239,0.2)',
         }}>
           {([
             { label: 'Séances',      value: String(workouts.length) },
@@ -219,7 +219,7 @@ export default function HistoriqueScreen() {
                     borderRadius:      12,
                     backgroundColor:   isActive ? FORGE.accentDim : 'rgba(255,255,255,0.05)',
                     borderWidth:       1,
-                    borderColor:       isActive ? 'rgba(89,185,249,0.4)' : 'transparent',
+                    borderColor:       isActive ? 'rgba(172,139,239,0.4)' : 'transparent',
                   }}
                 >
                   <Text style={{
@@ -437,10 +437,10 @@ export default function HistoriqueScreen() {
                   }}
                   style={({ pressed }) => ({
                     flex: 1, padding: 15, borderRadius: 14, alignItems: 'center',
-                    backgroundColor: FORGE.accent, opacity: pressed ? 0.85 : 1,
+                    backgroundColor: FORGE.accentFill, opacity: pressed ? 0.85 : 1,
                   })}
                 >
-                  <Text style={{ fontSize: 15, fontFamily: Font.bold, color: FORGE.onAccent }}>Enregistrer</Text>
+                  <Text style={{ fontSize: 15, fontFamily: Font.bold, color: FORGE.onAccentFill }}>Enregistrer</Text>
                 </Pressable>
               </View>
             </View>
@@ -587,9 +587,9 @@ export default function HistoriqueScreen() {
                       setEditSet(null);
                     }
                   }}
-                  style={{ padding: 14, borderRadius: 12, backgroundColor: FORGE.accent, flex: 1, alignItems: 'center' }}
+                  style={{ padding: 14, borderRadius: 12, backgroundColor: FORGE.accentFill, flex: 1, alignItems: 'center' }}
                 >
-                  <Text style={{ color: FORGE.onAccent, fontFamily: Font.bold }}>Enregistrer</Text>
+                  <Text style={{ color: FORGE.onAccentFill, fontFamily: Font.bold }}>Enregistrer</Text>
                 </Pressable>
               </View>
               

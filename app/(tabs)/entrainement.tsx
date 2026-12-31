@@ -71,7 +71,7 @@ export default function EntrainementScreen() {
           </View>
         )}
 
-        <View style={{ marginHorizontal: 16, borderRadius: 22, overflow: 'hidden', backgroundColor: '#096CA7' }}>
+        <View style={{ marginHorizontal: 16, borderRadius: 22, overflow: 'hidden', backgroundColor: FORGE.accentFill }}>
           <ProgramSummit />
           <View style={{ padding: 16 }}>
             <Text style={{ ...Type.title, color: '#FFF' }}>{plan?.name ?? 'Ton premier programme'}</Text>

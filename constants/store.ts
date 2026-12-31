@@ -31,11 +31,13 @@ export interface Profile {
   claimedQuests: string[];
   unit?: 'kg' | 'lb';
   restDefault?: number;
-  onboardingDone?: boolean;
+  onboardingDone?: boolean; // silhouette choisie dans la version 1.0.6
+  onboarded?: boolean;
 }
 
+export const DEFAULT_NAME = 'Athlète';
 const DEFAULT_PROFILE: Profile = {
-  name: 'Athlète', photoUri: null, claimedQuests: [],
+  name: DEFAULT_NAME, photoUri: null, claimedQuests: [],
   weeklyGoal: 3, restDefault: 90, unit: 'kg', goal: 'muscle', sex: 'H',
 };
 

@@ -1,5 +1,4 @@
 import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
-import { FORGE } from '@/constants/theme';
 import { useStore } from '@/constants/store';
 
 /** Chaque teinte de peau a son ombre, pour le cou et le nez. */
@@ -11,7 +10,7 @@ export const HAIR_COLORS: Record<string, string> = {
   Brun: '#483747', Noir: '#1F1A24', Châtain: '#8A5A3A', Blond: '#E9BE62', Roux: '#C9572B', Gris: '#A9A7B4',
 };
 export const SHIRTS: Record<string, string> = {
-  Bleu: FORGE.accent, Rouge: '#F0525F', Vert: '#35C68A', Jaune: '#FFC53D', Violet: '#9A6BF2', Blanc: '#ECEAF2',
+  Bleu: '#59B9F7', Rouge: '#F0525F', Vert: '#35C68A', Jaune: '#FFC53D', Violet: '#9A6BF2', Blanc: '#ECEAF2',
 };
 export const HAIRS = ['Court', 'Rasé', 'Bouclé', 'Long', 'Chignon', 'Chauve'];
 export const BEARDS = ['Sans', 'Moustache', 'Barbe'];

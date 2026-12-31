@@ -120,7 +120,7 @@ export default function EntrainementScreen() {
             borderRadius:    24,
             padding:         24,
             alignItems:      'center',
-            backgroundColor: FORGE.accent,
+            backgroundColor: FORGE.accentFill,
             opacity:         pressed ? 0.9 : 1,
           })}
         >
@@ -214,7 +214,7 @@ export default function EntrainementScreen() {
                     borderRadius:    16,
                     backgroundColor: FORGE.bg2,
                     borderWidth:     1,
-                    borderColor:     isExpanded ? 'rgba(89,185,249,0.35)' : FORGE.border,
+                    borderColor:     isExpanded ? 'rgba(172,139,239,0.35)' : FORGE.border,
                     overflow:        'hidden',
                     opacity:         pressed ? 0.8 : 1,
                   })}
@@ -271,7 +271,7 @@ export default function EntrainementScreen() {
                               style={({ pressed }) => ({
                                 flexDirection: 'row', alignItems: 'center', gap: 5,
                                 paddingHorizontal: 12, paddingVertical: 6,
-                                borderRadius: 10, backgroundColor: FORGE.accent,
+                                borderRadius: 10, backgroundColor: FORGE.accentFill,
                                 opacity: pressed ? 0.85 : 1,
                               })}
                             >

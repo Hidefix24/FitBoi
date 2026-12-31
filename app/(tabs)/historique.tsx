@@ -185,11 +185,11 @@ function ExerciseModal({ visible, exercise, onClose }: {
                 <Pressable key={secs} onPress={() => setRestTimerSecs(secs)}
                   style={({ pressed }) => ({
                     paddingHorizontal: 18, paddingVertical: 11, borderRadius: 12,
-                    backgroundColor: sel ? FORGE.accent : FORGE.bg4,
+                    backgroundColor: sel ? FORGE.accentFill : FORGE.bg4,
                     borderWidth: 1.5, borderColor: sel ? FORGE.accent : FORGE.border2,
                     opacity: pressed ? 0.75 : 1,
                   })}>
-                  <Text style={{ fontSize: 14, fontFamily: Font.bold, color: sel ? FORGE.onAccent : FORGE.text3 }}>
+                  <Text style={{ fontSize: 14, fontFamily: Font.bold, color: sel ? FORGE.onAccentFill : FORGE.text3 }}>
                     {formatRest(secs)}
                   </Text>
                 </Pressable>
@@ -226,7 +226,7 @@ function CreateMenu({ visible, onClose, onCreateExercise }: {
               borderTopWidth: 1, borderTopColor: FORGE.border,
               backgroundColor: pressed ? FORGE.accentDim : 'transparent' })}>
             <View style={{ width: 44, height: 44, borderRadius: 14,
-              backgroundColor: FORGE.accentDim, borderWidth: 1, borderColor: 'rgba(89,185,249,0.3)',
+              backgroundColor: FORGE.accentDim, borderWidth: 1, borderColor: 'rgba(172,139,239,0.3)',
               alignItems: 'center', justifyContent: 'center' }}>
               <Ionicons name="barbell-outline" size={22} color={FORGE.accent} />
             </View>
@@ -314,7 +314,7 @@ export default function BibliothequeScreen() {
           }}
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6,
               paddingHorizontal: 14, minHeight: 48, borderRadius: 12,
-              backgroundColor: FORGE.accentDim, borderWidth: 1, borderColor: 'rgba(89,185,249,0.3)',
+              backgroundColor: FORGE.accentDim, borderWidth: 1, borderColor: 'rgba(172,139,239,0.3)',
               opacity: pressed ? 0.75 : 1 })}>
             <Ionicons name="add" size={16} color={FORGE.accent} />
             <Text style={{ fontSize: 13, fontFamily: Font.semibold, color: FORGE.accent }}>Créer</Text>

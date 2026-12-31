@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 
 // ─── Design system ──────────────────────────────────────────────────────────
-// Dark, precise, ranked-sport feel. Ink-plum field, one electric blue voice,
+// Dark, precise, ranked-sport feel. Ink-plum field, one mauve voice,
 // warm signal colors only for earned states. Inter everywhere.
 export const FORGE = {
   // Backgrounds
@@ -11,16 +11,18 @@ export const FORGE = {
   bg4:      '#332D40',
   nav:      '#0E0A18',
 
-  // Brand voice (electric blue)
-  lime:     '#59B9F7',
-  limeDim:  'rgba(89,185,249,0.12)',
-  limeTint: '#8ED0FF',
+  // Brand voice (mauve)
+  lime:     '#AC8BEF',
+  limeDim:  'rgba(172,139,239,0.12)',
+  limeTint: '#CDB4F9',
 
   // Action accent (same family)
-  accent:    '#59B9F7',
-  accentDim: 'rgba(89,185,249,0.14)',
-  accentTint:'#8ED0FF',
-  onAccent:  '#061019', // texte et icônes posés sur un aplat de couleur
+  accent:    '#AC8BEF', // textes, icônes et traits : le mauve de la marque y serait illisible
+  accentDim: 'rgba(172,139,239,0.14)',
+  accentTint:'#CDB4F9',
+  accentFill:'#562D96', // mauve de la marque, pour les aplats
+  onAccentFill: '#FFFFFF',
+  onAccent:  '#061019', // texte et icônes posés sur un aplat clair (danger, ambre…)
 
   // Data / highlights
   cyan:     '#5BE1FF',

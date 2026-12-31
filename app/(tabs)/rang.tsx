@@ -148,8 +148,8 @@ export default function RangScreen() {
             {player.exerciseRanks.length > 0 && (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingBottom: 10 }}>
                 {['Tout', ...muscles].map(m => (
-                  <Pressable key={m} accessibilityRole="button" accessibilityState={{ selected: filter === m }} onPress={() => { haptic.selection(); setFilter(m); }} style={{ paddingHorizontal: 11, minHeight: 48, justifyContent: 'center', borderRadius: 16, backgroundColor: filter === m ? FORGE.accent : 'rgba(255,255,255,0.04)' }}>
-                    <Text style={{ fontFamily: Font.semibold, fontSize: 13, color: filter === m ? '#061019' : FORGE.text3 }}>{m}</Text>
+                  <Pressable key={m} accessibilityRole="button" accessibilityState={{ selected: filter === m }} onPress={() => { haptic.selection(); setFilter(m); }} style={{ paddingHorizontal: 11, minHeight: 48, justifyContent: 'center', borderRadius: 16, backgroundColor: filter === m ? FORGE.accentFill : 'rgba(255,255,255,0.04)' }}>
+                    <Text style={{ fontFamily: Font.semibold, fontSize: 13, color: filter === m ? FORGE.onAccentFill : FORGE.text3 }}>{m}</Text>
                   </Pressable>
                 ))}
               </ScrollView>

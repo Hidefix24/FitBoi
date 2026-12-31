@@ -138,20 +138,20 @@ export default function CreateProgramScreen() {
             }}
             style={({ pressed }) => ({
               paddingHorizontal: 16, minHeight: 48, justifyContent: 'center', borderRadius: 12,
-              backgroundColor: FORGE.accent, opacity: pressed ? 0.85 : 1,
+              backgroundColor: FORGE.accentFill, opacity: pressed ? 0.85 : 1,
             })}
           >
-            <Text style={{ fontSize: 14, fontFamily: Font.bold, color: FORGE.onAccent }}>Suivant</Text>
+            <Text style={{ fontSize: 14, fontFamily: Font.bold, color: FORGE.onAccentFill }}>Suivant</Text>
           </Pressable>
         ) : (
           <Pressable
             accessibilityRole="button" onPress={handleCreate}
             style={({ pressed }) => ({
               paddingHorizontal: 16, minHeight: 48, justifyContent: 'center', borderRadius: 12,
-              backgroundColor: FORGE.accent, opacity: pressed ? 0.85 : 1,
+              backgroundColor: FORGE.accentFill, opacity: pressed ? 0.85 : 1,
             })}
           >
-            <Text style={{ fontSize: 14, fontFamily: Font.bold, color: FORGE.onAccent }}>{isEditing ? 'Sauver' : 'Créer'}</Text>
+            <Text style={{ fontSize: 14, fontFamily: Font.bold, color: FORGE.onAccentFill }}>{isEditing ? 'Sauver' : 'Créer'}</Text>
           </Pressable>
         )}
       </View>
@@ -188,7 +188,7 @@ export default function CreateProgramScreen() {
               style={({ pressed }) => ({
                 width: 44, height: 44, borderRadius: 22,
                 backgroundColor: days.length <= 1 ? FORGE.bg3 : FORGE.accentDim,
-                borderWidth: 1, borderColor: days.length <= 1 ? FORGE.border : 'rgba(89,185,249,0.35)',
+                borderWidth: 1, borderColor: days.length <= 1 ? FORGE.border : 'rgba(172,139,239,0.35)',
                 alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1,
               })}
             >
@@ -202,7 +202,7 @@ export default function CreateProgramScreen() {
               style={({ pressed }) => ({
                 width: 44, height: 44, borderRadius: 22,
                 backgroundColor: days.length >= 7 ? FORGE.bg3 : FORGE.accentDim,
-                borderWidth: 1, borderColor: days.length >= 7 ? FORGE.border : 'rgba(89,185,249,0.35)',
+                borderWidth: 1, borderColor: days.length >= 7 ? FORGE.border : 'rgba(172,139,239,0.35)',
                 alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1,
               })}
             >
@@ -255,13 +255,13 @@ export default function CreateProgramScreen() {
                   onPress={() => setActiveDay(i)}
                   style={({ pressed }) => ({
                     paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12,
-                    backgroundColor: isActive ? FORGE.accent : FORGE.bg2,
+                    backgroundColor: isActive ? FORGE.accentFill : FORGE.bg2,
                     borderWidth: 1, borderColor: isActive ? FORGE.accent : FORGE.border,
                     opacity: pressed ? 0.8 : 1,
                     flexDirection: 'row', alignItems: 'center', gap: 6,
                   })}
                 >
-                  <Text style={{ fontSize: 13, fontFamily: Font.bold, color: isActive ? FORGE.onAccent : FORGE.text2 }}>
+                  <Text style={{ fontSize: 13, fontFamily: Font.bold, color: isActive ? FORGE.onAccentFill : FORGE.text2 }}>
                     {d.name}
                   </Text>
                   {d.exercises.length > 0 && (
@@ -270,7 +270,7 @@ export default function CreateProgramScreen() {
                       backgroundColor: isActive ? 'rgba(255,255,255,0.25)' : FORGE.accentDim,
                       alignItems: 'center', justifyContent: 'center',
                     }}>
-                      <Text style={{ fontSize: 11, fontFamily: Font.extrabold, color: isActive ? FORGE.onAccent : FORGE.accent }}>
+                      <Text style={{ fontSize: 11, fontFamily: Font.extrabold, color: isActive ? FORGE.onAccentFill : FORGE.accent }}>
                         {d.exercises.length}
                       </Text>
                     </View>
@@ -322,11 +322,11 @@ export default function CreateProgramScreen() {
                         >
                           <View style={{
                             width: 22, height: 22, borderRadius: 6,
-                            backgroundColor: selected ? FORGE.accent : FORGE.bg3,
+                            backgroundColor: selected ? FORGE.accentFill : FORGE.bg3,
                             borderWidth: 1.5, borderColor: selected ? FORGE.accent : FORGE.border2,
                             alignItems: 'center', justifyContent: 'center',
                           }}>
-                            {selected && <Ionicons name="checkmark" size={13} color={FORGE.onAccent} />}
+                            {selected && <Ionicons name="checkmark" size={13} color={FORGE.onAccentFill} />}
                           </View>
                           <ExerciseThumb exercise={ex} color={color} still />
                           <View style={{ flex: 1 }}>

@@ -221,13 +221,13 @@ function RadarChart({ data, forgeBg2, forgeAccent }: {
   return (
     <Svg width={SIZE} height={HEIGHT}>
       {([0.33, 0.66, 1] as const).map(s => (
-        <Polygon key={s} points={gridPts(s)} fill="none" stroke="rgba(89,185,249,0.2)" strokeWidth={1} strokeDasharray={s < 1 ? '4,4' : undefined} />
+        <Polygon key={s} points={gridPts(s)} fill="none" stroke="rgba(172,139,239,0.2)" strokeWidth={1} strokeDasharray={s < 1 ? '4,4' : undefined} />
       ))}
       {Array.from({ length: N }, (_, i) => {
         const p = pt(R, i);
-        return <Line key={i} x1={CX} y1={CY} x2={p.x} y2={p.y} stroke="rgba(89,185,249,0.15)" strokeWidth={1} />;
+        return <Line key={i} x1={CX} y1={CY} x2={p.x} y2={p.y} stroke="rgba(172,139,239,0.15)" strokeWidth={1} />;
       })}
-      <Polygon points={dataPolygon} fill="rgba(89,185,249,0.2)" stroke={forgeAccent} strokeWidth={2} />
+      <Polygon points={dataPolygon} fill="rgba(172,139,239,0.2)" stroke={forgeAccent} strokeWidth={2} />
       {dataPts.map((p, i) => (
         <Circle key={i} cx={p.x} cy={p.y} r={5} fill={p.color} stroke={forgeBg2} strokeWidth={1.5} />
       ))}
@@ -409,8 +409,8 @@ export default function ProfilScreen() {
           const labels: Record<string,string> = { synthese: 'Synthèse', stats: 'Statistiques', progression: 'Progression' };
           return (
             <Pressable key={t} onPress={() => { haptic.selection(); setTab(t); }} accessibilityRole="tab" accessibilityState={{ selected: tab === t }}
-              style={{ flex: 1, minHeight: 44, justifyContent: 'center', borderRadius: 10, alignItems: 'center', backgroundColor: tab===t ? FORGE.accent : 'transparent' }}>
-              <Text style={{ fontSize: 12, fontFamily: Font.bold, color: tab===t ? FORGE.onAccent : FORGE.text3 }}>{labels[t]}</Text>
+              style={{ flex: 1, minHeight: 44, justifyContent: 'center', borderRadius: 10, alignItems: 'center', backgroundColor: tab===t ? FORGE.accentFill : 'transparent' }}>
+              <Text style={{ fontSize: 12, fontFamily: Font.bold, color: tab===t ? FORGE.onAccentFill : FORGE.text3 }}>{labels[t]}</Text>
             </Pressable>
           );
         })}
@@ -454,8 +454,8 @@ export default function ProfilScreen() {
                 <View style={{ flexDirection: 'row', gap: 6 }}>
                   {(['1m','3m','6m','all'] as const).map(p => (
                     <Pressable key={p} onPress={() => setProgPeriod(p)} accessibilityRole="button" accessibilityState={{ selected: progPeriod === p }} hitSlop={{ top: 8, bottom: 8 }}
-                      style={{ flex: 1, minHeight: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 8, backgroundColor: progPeriod===p ? FORGE.accent : FORGE.bg3 }}>
-                      <Text style={{ fontSize: 11, fontFamily: Font.bold, color: progPeriod===p ? FORGE.onAccent : FORGE.text3 }}>{p==='all'?'Tout':p}</Text>
+                      style={{ flex: 1, minHeight: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 8, backgroundColor: progPeriod===p ? FORGE.accentFill : FORGE.bg3 }}>
+                      <Text style={{ fontSize: 11, fontFamily: Font.bold, color: progPeriod===p ? FORGE.onAccentFill : FORGE.text3 }}>{p==='all'?'Tout':p}</Text>
                     </Pressable>
                   ))}
                 </View>
@@ -477,8 +477,8 @@ export default function ProfilScreen() {
               const labels = ['Hexagone','Camembert','Bâtons'];
               return (
                 <Pressable key={type} onPress={() => { haptic.selection(); setStatsChartType(type); }} accessibilityRole="button" accessibilityState={{ selected: statsChartType === type }}
-                  style={{ flex: 1, minHeight: 44, justifyContent: 'center', borderRadius: 8, alignItems: 'center', backgroundColor: statsChartType===type ? FORGE.accent : 'transparent' }}>
-                  <Text style={{ fontSize: 12, fontFamily: Font.bold, color: statsChartType===type ? FORGE.onAccent : FORGE.text3 }}>{labels[i]}</Text>
+                  style={{ flex: 1, minHeight: 44, justifyContent: 'center', borderRadius: 8, alignItems: 'center', backgroundColor: statsChartType===type ? FORGE.accentFill : 'transparent' }}>
+                  <Text style={{ fontSize: 12, fontFamily: Font.bold, color: statsChartType===type ? FORGE.onAccentFill : FORGE.text3 }}>{labels[i]}</Text>
                 </Pressable>
               );
             })}
@@ -535,7 +535,7 @@ export default function ProfilScreen() {
           <View style={{
             ...CARD,
             flexDirection: 'row', alignItems: 'flex-start', gap: 10,
-            backgroundColor: FORGE.accentDim, borderColor: 'rgba(89,185,249,0.2)',
+            backgroundColor: FORGE.accentDim, borderColor: 'rgba(172,139,239,0.2)',
           }}>
             <Ionicons name="chatbubble-ellipses-outline" size={18} color={FORGE.accent} />
             <Text style={{ flex: 1, fontFamily: Font.medium, fontSize: 13, color: FORGE.text2, fontStyle: 'italic', lineHeight: 19 }}>
