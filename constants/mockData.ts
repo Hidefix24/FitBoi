@@ -10,6 +10,8 @@ export interface ExerciseSet {
   isNewPR?: boolean;
   rir?: number;              // reps in reserve (0-5)
   type?: SetType;
+  secs?: number;             // cardio : durée, avec poids et réps à 0
+  km?: number;
 }
 
 export interface WorkoutExercise {

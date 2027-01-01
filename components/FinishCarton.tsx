@@ -1,16 +1,23 @@
 import { useEffect } from 'react';
-import { View, Text, ScrollView } from 'react-native';
+import { KeyboardAvoidingView, View, Text, TextInput, ScrollView } from 'react-native';
 import Animated, { Easing, FadeInDown, useReducedMotion, useSharedValue, useAnimatedStyle, withDelay, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
-import { FORGE, Font } from '@/constants/theme';
+import { FORGE, Font, Type } from '@/constants/theme';
 import { useHaptics } from '@/constants/useHaptics';
 import { useCountUp } from '@/hooks/use-count-up';
+import { NeonButton } from '@/components/ui/kit';
 import { Stamp, Tap } from '@/components/ui/motion';
+import { clock, comma } from '@/constants/sets';
 
 export type CartonPr = { name: string; weight: number; reps: number; oneRM: number };
 
-export function FinishCarton({ volume, minutes, sets, xp, prs, levelBefore, levelAfter, progressAfter, onDone }: {
+/** Seul écran de fin : bilan, nom, puis Enregistrer ou continuer la séance. */
+export function FinishCarton({ name, onName, cardioSecs, cardioKm, volume, minutes, sets, xp, prs, levelBefore, levelAfter, progressAfter, onSave, onContinue }: {
+  name: string;
+  onName: (name: string) => void;
+  cardioSecs: number;
+  cardioKm: number;
   volume: number;
   minutes: number;
   sets: number;
@@ -19,7 +26,8 @@ export function FinishCarton({ volume, minutes, sets, xp, prs, levelBefore, leve
   levelBefore: number;
   levelAfter: number;
   progressAfter: number;
-  onDone: () => void;
+  onSave: () => void;
+  onContinue: () => void;
 }) {
   const insets = useSafeAreaInsets();
   const haptic = useHaptics();
@@ -36,20 +44,23 @@ export function FinishCarton({ volume, minutes, sets, xp, prs, levelBefore, leve
   }, [progressAfter]);
 
   const barStyle = useAnimatedStyle(() => ({ transform: [{ scaleX: bar.value }] }));
+  const cardio = clock(cardioSecs) + (cardioKm ? ` · ${comma(Math.round(cardioKm * 100) / 100)} km` : '');
+  const cardioOnly = cardioSecs > 0 && volume === 0;
   const levelUp = levelAfter > levelBefore;
   const step = (i: number) => (reduceMotion ? undefined : FadeInDown.delay(i * 90).duration(420).easing(Easing.out(Easing.cubic)));
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#0A0812', paddingTop: insets.top }}>
-      <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingHorizontal: 22, paddingVertical: 24 }} showsVerticalScrollIndicator={false}>
+    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: '#0A0812', paddingTop: insets.top }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingHorizontal: 22, paddingVertical: 24 }} showsVerticalScrollIndicator={false}>
         <Animated.View entering={step(0)}>
-          <Text style={{ fontFamily: Font.extrabold, fontSize: 13, letterSpacing: 0.2, color: FORGE.text3 }}>Séance terminée</Text>
+          <Text style={{ fontFamily: Font.extrabold, fontSize: 13, letterSpacing: 0.2, color: FORGE.text3 }}>Bilan de la séance</Text>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 7, marginTop: 10 }}>
             <Text style={{ fontFamily: Font.black, fontSize: 52, letterSpacing: -2.8, color: FORGE.text1, fontVariant: ['tabular-nums'] }}>
-              {count.toLocaleString('fr-FR')}
+              {cardioOnly ? clock(cardioSecs) : count.toLocaleString('fr-FR')}
             </Text>
-            <Text style={{ fontFamily: Font.semibold, fontSize: 14, color: FORGE.text3 }}>kg soulevés</Text>
+            <Text style={{ fontFamily: Font.semibold, fontSize: 14, color: FORGE.text3 }}>{cardioOnly ? `de cardio${cardioKm ? ` · ${comma(Math.round(cardioKm * 100) / 100)} km` : ''}` : 'kg soulevés'}</Text>
           </View>
+          {cardioSecs > 0 && !cardioOnly && <Text style={{ ...Type.body, marginTop: 4 }}>+ {cardio} de cardio</Text>}
         </Animated.View>
 
         <Animated.View entering={step(1)} style={{ flexDirection: 'row', marginTop: 22, borderTopWidth: 1, borderBottomWidth: 1, borderColor: FORGE.border, paddingVertical: 14 }}>
@@ -108,13 +119,17 @@ export function FinishCarton({ volume, minutes, sets, xp, prs, levelBefore, leve
           </Stamp>
         )}
 
-        <Animated.View entering={step(5)} style={{ marginTop: 34 }}>
-          <Tap onPress={onDone} accessibilityRole="button" accessibilityLabel="Fermer le résumé de séance"
-            style={{ paddingVertical: 15, borderRadius: 14, borderWidth: 1, borderColor: FORGE.border2, alignItems: 'center' }}>
-            <Text style={{ fontFamily: Font.bold, fontSize: 14, color: FORGE.text1 }}>Fermer</Text>
-          </Tap>
-        </Animated.View>
       </ScrollView>
-    </View>
+      {/* Hors du défilement : le nom et les boutons restent visibles, clavier ouvert ou non. */}
+      <View style={{ paddingHorizontal: 22, paddingTop: 12, paddingBottom: insets.bottom + 14, gap: 10, borderTopWidth: 1, borderTopColor: FORGE.border }}>
+        <Text style={Type.label}>Nom de la séance</Text>
+        <TextInput value={name} onChangeText={onName} accessibilityLabel="Nom de la séance" placeholder="Séance libre" placeholderTextColor={FORGE.text3} selectTextOnFocus returnKeyType="done"
+          style={{ minHeight: 52, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14, borderWidth: 1, borderColor: FORGE.border2, backgroundColor: FORGE.bg3, fontFamily: Font.semibold, fontSize: 17, color: FORGE.text1 }} />
+        <NeonButton label="Enregistrer" icon="checkmark" onPress={onSave} />
+        <Tap onPress={onContinue} accessibilityRole="button" style={{ minHeight: 48, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ fontFamily: Font.bold, fontSize: 14, color: FORGE.text2 }}>Continuer la séance</Text>
+        </Tap>
+      </View>
+    </KeyboardAvoidingView>
   );
 }

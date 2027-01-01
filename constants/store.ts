@@ -163,13 +163,10 @@ export function updateExercise(id: string, patch: Partial<Omit<Exercise, 'id'>>)
   notify();
 }
 
-/** `exerciseId` null : même repos pour tous les exercices. La séance en cours suit aussitôt. */
-export function setExerciseRestTimer(exerciseId: string | null, secs: number) {
-  if (exerciseId === null) {
-    _restTimers = {};
-    _profile = { ..._profile, restDefault: secs };
-  } else _restTimers = { ..._restTimers, [exerciseId]: secs };
-  if (_active) _active = { ..._active, exercises: _active.exercises.map(e => exerciseId === null || e.exerciseId === exerciseId ? { ...e, restSecs: secs } : e) };
+/** La séance en cours suit aussitôt. */
+export function setExerciseRestTimer(exerciseId: string, secs: number) {
+  _restTimers = { ..._restTimers, [exerciseId]: secs };
+  if (_active) _active = { ..._active, exercises: _active.exercises.map(e => e.exerciseId === exerciseId ? { ...e, restSecs: secs } : e) };
   notify();
 }
 

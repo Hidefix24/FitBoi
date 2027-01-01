@@ -8,6 +8,7 @@ import Constants from 'expo-constants';
 import * as DocumentPicker from 'expo-document-picker';
 import { Font, Type } from '@/constants/theme';
 import { BackButton } from '@/components/ui/kit';
+import { RestInput } from '@/components/RestTimer';
 import { useTheme } from '@/constants/useTheme';
 import { importWorkouts, updateProfile, useStore } from '@/constants/store';
 import { parseFitNotesCSV } from '@/constants/importers';
@@ -163,6 +164,15 @@ export default function SettingsScreen() {
             />
           </Pressable>
         </Section>
+
+        {/* Hors de Section, recréée à chaque rendu : le champ y perdrait le clavier à chaque chiffre. */}
+        <View style={{ marginHorizontal: 16, marginTop: -16, marginBottom: 28, padding: 16, borderRadius: 16, borderWidth: 1, borderColor: FORGE.border, backgroundColor: FORGE.bg2, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontSize: 15, fontFamily: Font.medium, color: FORGE.text1 }}>Repos par défaut</Text>
+            <Text style={{ ...Type.caption, marginTop: 1 }}>Pour les exercices sans repos réglé à part</Text>
+          </View>
+          <RestInput secs={profile.restDefault ?? 90} onChange={secs => { if (secs) updateProfile({ restDefault: secs }); }} fontSize={22} />
+        </View>
 
         {/* Données */}
         <Section title="Données">

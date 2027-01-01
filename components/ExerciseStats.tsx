@@ -5,6 +5,7 @@ import { ExerciseChart } from '@/components/ExerciseChart';
 import { Card, ProgressBar, RankBadge, StatBox } from '@/components/ui/kit';
 import { exerciseRank, exerciseSessions, formatKg, formatVolume, shortDate } from '@/constants/gamification';
 import type { Exercise, ExerciseSet } from '@/constants/mockData';
+import { clock, comma, isCardio, setText } from '@/constants/sets';
 import { useStore } from '@/constants/store';
 import { FORGE, Font, Type } from '@/constants/theme';
 
@@ -15,7 +16,7 @@ const dayLabel = (date: string) => shortDate(date) + (date.startsWith(String(new
 
 function setLabel(set: ExerciseSet) {
   const type = set.type && set.type !== 'normal' ? ` · ${SET_TYPES[set.type]}` : '';
-  return (set.weight > 0 ? `${formatKg(set.weight)} × ${set.reps}` : `${set.reps} rép.`) + type;
+  return setText(set) + type;
 }
 
 /** Rang, statistiques et historique d’un exercice. */
@@ -26,12 +27,14 @@ export function ExerciseStats({ exercise }: { exercise: Exercise }) {
   const rank = exerciseRank(sessions, exercise.id, profile.bodyWeight ?? 75);
   const sets = sessions.flatMap(session => session.sets);
   const heaviest = sets.reduce<ExerciseSet | null>((best, s) => !best || s.weight > best.weight || (s.weight === best.weight && s.reps > best.reps) ? s : best, null);
+  const timed = sets.filter(s => s.secs != null);
+  const km = timed.reduce((sum, s) => sum + (s.km ?? 0), 0);
   const volume = sets.reduce((sum, s) => sum + s.weight * s.reps, 0);
   const color = rank?.display.tier.color ?? FORGE.accent;
 
   return (
     <View style={{ gap: 14 }}>
-      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14 }}>
+      {!isCardio(exercise) && <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14 }}>
         <RankBadge points={rank?.display.points ?? 0} size={64} unplaced={!rank} showLabel={false} />
         <View style={{ flex: 1, gap: 6 }}>
           <Text style={Type.headline}>{rank ? rank.display.label : 'Non classé'}</Text>
@@ -43,9 +46,17 @@ export function ExerciseStats({ exercise }: { exercise: Exercise }) {
             </>
           ) : <Text style={Type.caption}>Note une série avec un poids pour obtenir ton rang.</Text>}
         </View>
-      </Card>
+      </Card>}
 
-      {heaviest && (
+      {timed.length > 0 && (
+        <Card style={{ padding: 6, flexDirection: 'row' }}>
+          <StatBox label="Temps total" value={clock(timed.reduce((sum, s) => sum + s.secs!, 0))} color={FORGE.amber} />
+          {km > 0 && <StatBox label="Distance totale" value={`${comma(Math.round(km * 10) / 10)} km`} />}
+          <StatBox label={sessions.length > 1 ? 'Séances' : 'Séance'} value={String(sessions.length)} />
+        </Card>
+      )}
+
+      {heaviest && !timed.length && (
         <Card style={{ padding: 6 }}>
           <View style={{ flexDirection: 'row' }}>
             <StatBox label={rank ? 'Meilleure charge' : 'Meilleure série'} value={rank ? formatKg(heaviest.weight) : `${heaviest.reps} rép.`} sub={rank ? `× ${heaviest.reps} rép.` : undefined} color={FORGE.amber} />

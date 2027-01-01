@@ -10,6 +10,8 @@ import { useHaptics } from '@/constants/useHaptics';
 import { MUSCLE_COLORS, Workout } from '@/constants/mockData';
 import { formatVolume } from '@/constants/gamification';
 import { BackButton } from '@/components/ui/kit';
+import { SetEditModal } from '@/components/SetEditModal';
+import { setText } from '@/constants/sets';
 import { useStore, updateWorkoutSet, deleteWorkoutSet, updateWorkoutMeta, deleteWorkout } from '@/constants/store';
 
 
@@ -108,7 +110,8 @@ export default function HistoriqueScreen() {
   const insets = useSafeAreaInsets();
   const { workouts } = useStore();
   const [selectedMonth, setSelectedMonth] = useState<string | null>(null);
-  const [editSet, setEditSet] = useState<{ workoutId: string, exIdx: number, setIdx: number, weight: string, reps: string } | null>(null);
+  const [editSet, setEditSet] = useState<{ workoutId: string, exIdx: number, setIdx: number } | null>(null);
+  const editedSet = editSet && workouts.find(w => w.id === editSet.workoutId)?.exercises[editSet.exIdx]?.sets[editSet.setIdx];
   const [editWorkout, setEditWorkout] = useState<{ id: string; name: string; date: string } | null>(null);
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [viewWorkoutId, setViewWorkoutId] = useState<string | null>(null);
@@ -357,7 +360,7 @@ export default function HistoriqueScreen() {
         transparent
         onRequestClose={() => { setEditWorkout(null); setShowDatePicker(false); }}
       >
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+        <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
           <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.65)', justifyContent: 'flex-end' }}>
             <View style={{
               backgroundColor: FORGE.bg2, borderTopLeftRadius: 28, borderTopRightRadius: 28,
@@ -503,9 +506,7 @@ export default function HistoriqueScreen() {
                     {exercise.sets.map((set, si) => (
                       <View key={si} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingHorizontal: 12, backgroundColor: FORGE.bg2, borderRadius: 10 }}>
                         <Text style={{ fontSize: 12, color: FORGE.text3, width: 20, fontFamily: Font.semibold }}>{si + 1}</Text>
-                        <Text style={{ fontSize: 15, fontFamily: Font.bold, color: FORGE.text1, minWidth: 60 }}>{set.weight > 0 ? `${set.weight} kg` : 'PC'}</Text>
-                        <Text style={{ fontFamily: Font.medium, fontSize: 13, color: FORGE.text3 }}>×</Text>
-                        <Text style={{ fontSize: 15, fontFamily: Font.bold, color: FORGE.text1 }}>{set.reps} reps</Text>
+                        <Text style={{ flexShrink: 1, fontSize: 15, fontFamily: Font.bold, color: FORGE.text1 }}>{setText(set)}</Text>
                         {set.isNewPR && (
                           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, marginLeft: 'auto', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, backgroundColor: FORGE.amberDim }}>
                             <Ionicons name="trophy" size={11} color={FORGE.amber} />
@@ -513,7 +514,7 @@ export default function HistoriqueScreen() {
                           </View>
                         )}
                         <Pressable
-                          onPress={() => { setEditSet({ workoutId: viewWorkout.id, exIdx: i, setIdx: si, weight: String(set.weight), reps: String(set.reps) }); }}
+                          onPress={() => { setEditSet({ workoutId: viewWorkout.id, exIdx: i, setIdx: si }); }}
                           style={({ pressed }) => ({ marginLeft: set.isNewPR ? 6 : 'auto', width: 32, height: 32, borderRadius: 8, backgroundColor: FORGE.bg3, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}
                         >
                           <Ionicons name="pencil" size={13} color={FORGE.text3} />
@@ -528,81 +529,12 @@ export default function HistoriqueScreen() {
         </View>
       </Modal>
 
-      {/* ── Edit Set Modal ── */}
-      <Modal
-        visible={!!editSet}
-        animationType="fade"
-        transparent
-        onRequestClose={() => setEditSet(null)}
-      >
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-          <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: 20 }}>
-            <View style={{ backgroundColor: FORGE.bg2, borderRadius: 20, padding: 20, borderWidth: 1, borderColor: FORGE.border }}>
-              <Text style={{ fontSize: 18, fontFamily: Font.extrabold, color: FORGE.text1, marginBottom: 16 }}>
-                Modifier la série (Historique)
-              </Text>
-              
-              <View style={{ flexDirection: 'row', gap: 12, marginBottom: 20 }}>
-                <View style={{ flex: 1 }}>
-                  <Text style={{ fontFamily: Font.medium, fontSize: 12, color: FORGE.text3, marginBottom: 6 }}>Poids (kg)</Text>
-                  <TextInput
-                    value={editSet?.weight}
-                    onChangeText={v => setEditSet(prev => prev ? { ...prev, weight: v } : null)}
-                    keyboardType="decimal-pad"
-                    style={{ backgroundColor: FORGE.bg, borderRadius: 10, padding: 12, color: FORGE.text1, borderWidth: 1, borderColor: FORGE.border2, fontFamily: Font.medium, fontSize: 16 }}
-                  />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={{ fontFamily: Font.medium, fontSize: 12, color: FORGE.text3, marginBottom: 6 }}>Répétitions</Text>
-                  <TextInput
-                    value={editSet?.reps}
-                    onChangeText={v => setEditSet(prev => prev ? { ...prev, reps: v } : null)}
-                    keyboardType="number-pad"
-                    style={{ backgroundColor: FORGE.bg, borderRadius: 10, padding: 12, color: FORGE.text1, borderWidth: 1, borderColor: FORGE.border2, fontFamily: Font.medium, fontSize: 16 }}
-                  />
-                </View>
-              </View>
-
-              <View style={{ flexDirection: 'row', gap: 10 }}>
-                <Pressable
-                  onPress={() => {
-                    if (editSet) {
-                      deleteWorkoutSet(editSet.workoutId, editSet.exIdx, editSet.setIdx);
-                      setEditSet(null);
-                    }
-                  }}
-                  style={{ padding: 14, borderRadius: 12, backgroundColor: 'rgba(255,92,108,0.1)', flex: 1, alignItems: 'center' }}
-                >
-                  <Text style={{ color: FORGE.danger, fontFamily: Font.bold }}>Supprimer</Text>
-                </Pressable>
-                
-                <Pressable
-                  onPress={() => {
-                    if (editSet) {
-                      const w = parseFloat(editSet.weight.replace(',', '.')) || 0;
-                      const r = parseInt(editSet.reps, 10) || 0;
-                      if (r > 0) {
-                        updateWorkoutSet(editSet.workoutId, editSet.exIdx, editSet.setIdx, { weight: w, reps: r });
-                      }
-                      setEditSet(null);
-                    }
-                  }}
-                  style={{ padding: 14, borderRadius: 12, backgroundColor: FORGE.accentFill, flex: 1, alignItems: 'center' }}
-                >
-                  <Text style={{ color: FORGE.onAccentFill, fontFamily: Font.bold }}>Enregistrer</Text>
-                </Pressable>
-              </View>
-              
-              <Pressable
-                onPress={() => setEditSet(null)}
-                style={{ marginTop: 12, padding: 12, alignItems: 'center' }}
-              >
-                <Text style={{ color: FORGE.text3, fontFamily: Font.semibold }}>Annuler</Text>
-              </Pressable>
-            </View>
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
+      {editSet && editedSet && (
+        <SetEditModal set={editedSet}
+          onSave={patch => updateWorkoutSet(editSet.workoutId, editSet.exIdx, editSet.setIdx, patch)}
+          onDelete={() => deleteWorkoutSet(editSet.workoutId, editSet.exIdx, editSet.setIdx)}
+          onClose={() => setEditSet(null)} />
+      )}
 
     </ScrollView>
   );

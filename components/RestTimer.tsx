@@ -86,9 +86,9 @@ export function RestInput({ secs, onChange, fontSize = 40 }: { secs: number; onC
   );
 }
 
-/** Réglage du repos, pour un exercice ou pour tous. */
+/** Réglage du repos d'un exercice. Celui par défaut est dans les Réglages. */
 export function RestSettings({ initial, exercise, onSave, onClose }: {
-  initial: number; exercise: string; onSave: (secs: number, all: boolean) => void; onClose: () => void;
+  initial: number; exercise: string; onSave: (secs: number) => void; onClose: () => void;
 }) {
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
@@ -113,11 +113,8 @@ export function RestSettings({ initial, exercise, onSave, onClose }: {
             <Ionicons name="add" size={24} color={FORGE.accentTint} />
           </Tap>
         </View>
-        <Pressable accessibilityRole="button" disabled={!secs} onPress={() => onSave(secs, false)} style={({ pressed }) => ({ minHeight: 50, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: FORGE.accentFill, paddingHorizontal: 12, opacity: !secs ? 0.4 : pressed ? 0.8 : 1 })}>
-          <Text numberOfLines={1} style={{ fontFamily: Font.bold, fontSize: 15, color: FORGE.onAccentFill }}>Pour {exercise}</Text>
-        </Pressable>
-        <Pressable accessibilityRole="button" disabled={!secs} onPress={() => onSave(secs, true)} style={({ pressed }) => ({ minHeight: 50, marginTop: 8, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: FORGE.border2, opacity: !secs ? 0.4 : pressed ? 0.8 : 1 })}>
-          <Text style={{ fontFamily: Font.bold, fontSize: 15, color: FORGE.text1 }}>Pour tous les exercices</Text>
+        <Pressable accessibilityRole="button" disabled={!secs} onPress={() => onSave(secs)} style={({ pressed }) => ({ minHeight: 50, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: FORGE.accentFill, paddingHorizontal: 12, opacity: !secs ? 0.4 : pressed ? 0.8 : 1 })}>
+          <Text numberOfLines={1} style={{ fontFamily: Font.bold, fontSize: 15, color: FORGE.onAccentFill }}>Enregistrer pour {exercise}</Text>
         </Pressable>
       </View>
       </KeyboardAvoidingView>

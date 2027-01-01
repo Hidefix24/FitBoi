@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
   View, Text, Pressable, ScrollView, TextInput,
-  Alert, KeyboardAvoidingView, Platform,
+  Alert, KeyboardAvoidingView,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -114,7 +114,7 @@ export default function CreateProgramScreen() {
   return (
     <KeyboardAvoidingView
       style={{ flex: 1, backgroundColor: FORGE.bg }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior="padding"
     >
       {/* Header */}
       <View style={{
