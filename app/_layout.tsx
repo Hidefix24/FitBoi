@@ -62,7 +62,7 @@ export default function RootLayout() {
     <ThemeProvider value={FitBoiTheme}>
       <Stack>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="workout"  options={{ headerShown: false }} />
+        <Stack.Screen name="workout"  options={{ headerShown: false, animation: 'slide_from_bottom' }} />
         <Stack.Screen name="prs" options={{ headerShown: false }} />
         <Stack.Screen name="settings" options={{ headerShown: false }} />
         <Stack.Screen name="create-program" options={{ headerShown: false }} />

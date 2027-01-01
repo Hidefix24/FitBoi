@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
-import { BackHandler, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { BackHandler, ScrollView, Text, TextInput, View } from 'react-native';
+import Animated, { FadeInLeft, FadeInRight } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BodyMap } from '@/components/BodyMap';
 import { BackButton, NeonButton } from '@/components/ui/kit';
+import { Segments, Tap } from '@/components/ui/motion';
 import { toDateKey } from '@/constants/gamification';
 import { addBodyMetric, DEFAULT_NAME, updateProfile, useStore } from '@/constants/store';
 import { Font, Type } from '@/constants/theme';
@@ -22,6 +24,7 @@ export function Onboarding() {
   const haptic = useHaptics();
   const { profile } = useStore();
   const [step, setStep] = useState(0);
+  const [backward, setBackward] = useState(false);
   const [sex, setSex] = useState(profile.onboardingDone ? profile.sex : undefined); // « Homme » par défaut n’est pas une réponse
   const [name, setName] = useState(profile.name === DEFAULT_NAME ? '' : profile.name);
   const [weight, setWeight] = useState(profile.bodyWeight ? String(profile.bodyWeight).replace('.', ',') : '');
@@ -31,14 +34,14 @@ export function Onboarding() {
 
   useEffect(() => {
     if (!step) return;
-    const back = BackHandler.addEventListener('hardwareBackPress', () => { setStep(step - 1); return true; });
+    const back = BackHandler.addEventListener('hardwareBackPress', () => { setBackward(true); setStep(step - 1); return true; });
     return () => back.remove();
   }, [step]);
 
   function next() {
     if (!valid) return;
     haptic.selection();
-    if (step < STEPS.length - 1) { setStep(step + 1); return; }
+    if (step < STEPS.length - 1) { setBackward(false); setStep(step + 1); return; }
     if (kg !== profile.bodyWeight) addBodyMetric({ date: toDateKey(new Date()), weight: kg });
     updateProfile({ sex, name: name.trim(), weeklyGoal: goal, onboarded: true });
   }
@@ -49,12 +52,13 @@ export function Onboarding() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: FORGE.bg }}>
       <View style={{ height: 48, flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 20, marginTop: 12 }}>
-        {step > 0 && <BackButton onPress={() => setStep(step - 1)} />}
-        <View accessible accessibilityRole="progressbar" accessibilityLabel={`Étape ${step + 1} sur ${STEPS.length}`} style={{ flex: 1, flexDirection: 'row', gap: 6 }}>
-          {STEPS.map((s, i) => <View key={s.title} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: i <= step ? FORGE.accent : FORGE.bg3 }} />)}
+        {step > 0 && <BackButton onPress={() => { setBackward(true); setStep(step - 1); }} />}
+        <View accessible accessibilityRole="progressbar" accessibilityLabel={`Étape ${step + 1} sur ${STEPS.length}`} style={{ flex: 1, flexDirection: 'row' }}>
+          <Segments count={STEPS.length} filled={step + 1} track={FORGE.bg3} gap={6} />
         </View>
       </View>
       <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 32 }} keyboardShouldPersistTaps="handled">
+        <Animated.View key={step} entering={(backward ? FadeInLeft : FadeInRight).duration(260)}>
         <Text accessibilityRole="header" style={{ ...Type.display, color: FORGE.text1 }}>{STEPS[step].title}</Text>
         <Text style={{ ...Type.body, color: FORGE.text2, marginTop: 8, marginBottom: 24 }}>{STEPS[step].text}</Text>
 
@@ -63,13 +67,13 @@ export function Onboarding() {
             {([['F', 'Femme'], ['H', 'Homme']] as const).map(([value, label]) => {
               const selected = sex === value;
               return (
-                <Pressable key={value} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected }}
+                <Tap key={value} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected }}
                   onPress={() => { setSex(value); next(); }}
-                  style={({ pressed }) => ({ flex: 1, alignItems: 'center', gap: 16, paddingVertical: 20, borderRadius: 20, borderWidth: 1,
-                    backgroundColor: FORGE.bg2, borderColor: pressed || selected ? FORGE.accent : FORGE.border2 })}>
+                  style={{ flex: 1, alignItems: 'center', gap: 16, paddingVertical: 20, borderRadius: 20, borderWidth: 1,
+                    backgroundColor: FORGE.bg2, borderColor: selected ? FORGE.accent : FORGE.border2 }}>
                   <BodyMap muscleRanks={{}} side="front" size={120} sex={value} />
                   <Text style={{ ...Type.headline, color: FORGE.text1 }}>{label}</Text>
-                </Pressable>
+                </Tap>
               );
             })}
           </View>
@@ -96,18 +100,19 @@ export function Onboarding() {
         {step === 3 && (
           <View style={{ flexDirection: 'row', gap: 6 }}>
             {[1, 2, 3, 4, 5, 6, 7].map(n => (
-              <Pressable key={n} accessibilityRole="button" accessibilityLabel={`${n} par semaine`} accessibilityState={{ selected: goal === n }}
+              <Tap depth={0.9} key={n} accessibilityRole="button" accessibilityLabel={`${n} par semaine`} accessibilityState={{ selected: goal === n }}
                 onPress={() => { haptic.selection(); setGoal(n); }}
                 style={{ flex: 1, minHeight: 60, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 1,
                   backgroundColor: goal === n ? FORGE.accentFill : FORGE.bg2, borderColor: goal === n ? FORGE.accent : FORGE.border2 }}>
                 <Text style={{ fontFamily: Font.black, fontSize: 20, color: goal === n ? FORGE.onAccentFill : FORGE.text1 }}>{n}</Text>
-              </Pressable>
+              </Tap>
             ))}
           </View>
         )}
 
         {/* Sous le champ, pour que le clavier ne le cache pas. */}
         {step > 0 && <NeonButton label={step === STEPS.length - 1 ? 'C’est parti' : 'Continuer'} onPress={next} disabled={!valid} style={{ marginTop: 24 }} />}
+        </Animated.View>
       </ScrollView>
     </SafeAreaView>
   );

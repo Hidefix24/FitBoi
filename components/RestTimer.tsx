@@ -2,39 +2,59 @@ import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Modal, View, Text, TextInput, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useReducedMotion } from 'react-native-reanimated';
+import Animated, { Easing, FadeInUp, FadeOutUp, ReduceMotion, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { FORGE, Font } from '@/constants/theme';
 import { useHaptics } from '@/constants/useHaptics';
+import { Tap } from '@/components/ui/motion';
 
 export const restClock = (secs: number) => `${Math.floor(Math.max(0, secs) / 60)}:${String(Math.max(0, secs) % 60).padStart(2, '0')}`;
 
 /** Le repos, en haut de la séance : il continue pendant qu’on corrige ou prépare la suite. */
-export function RestBar({ secs, total, onAdd, onSkip }: {
-  secs: number; total: number; onAdd: () => void; onSkip: () => void;
+export function RestBar({ secs, total, endsAt, onAdd, onSkip }: {
+  secs: number; total: number; endsAt: number; onAdd: () => void; onSkip: () => void;
 }) {
   const haptic = useHaptics();
   const hapticRef = useRef(haptic);
   hapticRef.current = haptic;
   // les trois dernières secondes se sentent sans regarder l'écran
-  useEffect(() => { if (secs > 0 && secs <= 3) hapticRef.current.light(); }, [secs]);
+  const ending = secs > 0 && secs <= 3;
+  const beat = useSharedValue(1);
+  useEffect(() => {
+    if (!ending) return;
+    hapticRef.current.light();
+    beat.value = withSequence(withTiming(1.22, { duration: 90 }), withTiming(1, { duration: 320 }));
+  }, [secs, ending, beat]);
+  const clock = useAnimatedStyle(() => ({ transform: [{ scale: beat.value }] }));
+
+  // La barre se vide en continu. C'est une information : elle bouge même sans les animations.
+  const left = useSharedValue(1);
+  useEffect(() => {
+    const ms = Math.max(0, endsAt - Date.now());
+    const refill = Math.min(180, ms);
+    left.value = withSequence(
+      withTiming(Math.min(1, Math.max(0, ms - refill) / (total * 1000)), { duration: refill }),
+      withTiming(0, { duration: ms - refill, easing: Easing.linear, reduceMotion: ReduceMotion.Never }),
+    );
+  }, [endsAt, total, left]);
+  const drain = useAnimatedStyle(() => ({ transform: [{ scaleX: left.value }] }));
   return (
-    <View style={{ marginHorizontal: 14, marginBottom: 6, borderRadius: 14, overflow: 'hidden', backgroundColor: FORGE.accentDim }}>
+    <Animated.View entering={FadeInUp.duration(240)} exiting={FadeOutUp.duration(160)} style={{ marginHorizontal: 14, marginBottom: 6, borderRadius: 14, overflow: 'hidden', backgroundColor: FORGE.accentDim }}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <View accessible accessibilityRole="timer" accessibilityLabel={`Repos, ${restClock(secs)} restant`}
           style={{ flex: 1, minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 14 }}>
           <Ionicons name="timer-outline" size={20} color={FORGE.accentTint} />
           <Text style={{ fontFamily: Font.semibold, fontSize: 14, color: FORGE.text2 }}>Repos</Text>
-          <Text style={{ fontFamily: Font.black, fontSize: 20, color: FORGE.text1, fontVariant: ['tabular-nums'] }}>{restClock(secs)}</Text>
+          <Animated.Text style={[{ fontFamily: Font.black, fontSize: 20, color: ending ? FORGE.amber : FORGE.text1, fontVariant: ['tabular-nums'] }, clock]}>{restClock(secs)}</Animated.Text>
         </View>
-        <Pressable onPress={onAdd} accessibilityRole="button" accessibilityLabel="Ajouter 30 secondes" style={{ minWidth: 56, height: 52, alignItems: 'center', justifyContent: 'center' }}>
+        <Tap depth={0.88} onPress={onAdd} accessibilityRole="button" accessibilityLabel="Ajouter 30 secondes" style={{ minWidth: 56, height: 52, alignItems: 'center', justifyContent: 'center' }}>
           <Text style={{ fontFamily: Font.bold, fontSize: 14, color: FORGE.accentTint }}>+30 s</Text>
-        </Pressable>
-        <Pressable onPress={onSkip} accessibilityRole="button" accessibilityLabel="Passer le repos" style={{ width: 48, height: 52, alignItems: 'center', justifyContent: 'center' }}>
+        </Tap>
+        <Tap depth={0.88} onPress={onSkip} accessibilityRole="button" accessibilityLabel="Passer le repos" style={{ width: 48, height: 52, alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name="close" size={20} color={FORGE.text2} />
-        </Pressable>
+        </Tap>
       </View>
-      <View style={{ height: 3, width: `${Math.min(100, Math.max(0, secs / total) * 100)}%`, backgroundColor: FORGE.accent }} />
-    </View>
+      <Animated.View style={[{ height: 3, backgroundColor: ending ? FORGE.amber : FORGE.accent, transformOrigin: 'left center' }, drain]} />
+    </Animated.View>
   );
 }
 
@@ -83,15 +103,15 @@ export function RestSettings({ initial, exercise, onSave, onClose }: {
         <Text style={{ fontSize: 17, fontFamily: Font.extrabold, color: FORGE.text1 }}>Temps de repos</Text>
         <Text style={{ fontFamily: Font.medium, fontSize: 13, color: FORGE.text3, marginTop: 2 }}>Se lance tout seul après chaque série normale</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 14, marginVertical: 22 }}>
-          <Pressable onPress={() => step(-15)} accessibilityRole="button" accessibilityLabel="Enlever 15 secondes"
-            style={({ pressed }) => ({ width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: FORGE.bg3, opacity: pressed ? 0.6 : 1 })}>
+          <Tap onPress={() => step(-15)} accessibilityRole="button" accessibilityLabel="Enlever 15 secondes"
+            depth={0.88} style={{ width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: FORGE.bg3 }}>
             <Ionicons name="remove" size={24} color={FORGE.accentTint} />
-          </Pressable>
+          </Tap>
           <RestInput secs={secs} onChange={setSecs} />
-          <Pressable onPress={() => step(15)} accessibilityRole="button" accessibilityLabel="Ajouter 15 secondes"
-            style={({ pressed }) => ({ width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: FORGE.bg3, opacity: pressed ? 0.6 : 1 })}>
+          <Tap onPress={() => step(15)} accessibilityRole="button" accessibilityLabel="Ajouter 15 secondes"
+            depth={0.88} style={{ width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: FORGE.bg3 }}>
             <Ionicons name="add" size={24} color={FORGE.accentTint} />
-          </Pressable>
+          </Tap>
         </View>
         <Pressable accessibilityRole="button" disabled={!secs} onPress={() => onSave(secs, false)} style={({ pressed }) => ({ minHeight: 50, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: FORGE.accentFill, paddingHorizontal: 12, opacity: !secs ? 0.4 : pressed ? 0.8 : 1 })}>
           <Text numberOfLines={1} style={{ fontFamily: Font.bold, fontSize: 15, color: FORGE.onAccentFill }}>Pour {exercise}</Text>

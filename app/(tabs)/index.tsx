@@ -1,19 +1,40 @@
+import { useEffect, useRef } from 'react';
 import { Image, ScrollView, View, Text, Pressable } from 'react-native';
-import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
+import Animated, { FadeOutUp, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { FORGE, Font, Type } from '@/constants/theme';
 import { useStore, claimQuest, startWorkout } from '@/constants/store';
 import { useHaptics } from '@/constants/useHaptics';
+import { useCountUp } from '@/hooks/use-count-up';
 import { PLACEMENTS_REQUIRED, computePlayer, dailyQuests, shortDate, weekActivity, workoutVolume } from '@/constants/gamification';
 import { Card, NeonButton, ProgressBar, RankBadge } from '@/components/ui/kit';
-
+import { Segments, Stamp, Tap } from '@/components/ui/motion';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { BodyMap } from '@/components/BodyMap';
 import { UpdateBanner } from '@/components/UpdateBanner';
 
 const DAYS_FR = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+
+/** Le total d’XP : il défile et grossit un instant quand on en gagne. */
+function XpCounter({ total }: { total: number }) {
+  const shown = useCountUp(total);
+  const before = useRef(total);
+  const scale = useSharedValue(1);
+  useEffect(() => {
+    if (total > before.current) scale.value = withSequence(withTiming(1.14, { duration: 140 }), withTiming(1, { duration: 700 }));
+    before.current = total;
+  }, [total, scale]);
+  const motion = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+  return (
+    <Animated.View style={[{ flexShrink: 1 }, motion]}>
+      <Text style={Type.headline} adjustsFontSizeToFit numberOfLines={1}>
+        {shown.toLocaleString('fr-FR')} <Text style={{ ...Type.label, color: FORGE.accent }}>XP</Text>
+      </Text>
+    </Animated.View>
+  );
+}
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
@@ -56,9 +77,7 @@ export default function HomeScreen() {
             <Ionicons name="flame" size={22} color={FORGE.orange} />
             <Text style={Type.headline}>{player.streak.current}</Text>
           </View>
-          <Text style={{ ...Type.headline, flexShrink: 1 }} adjustsFontSizeToFit numberOfLines={1}>
-            {player.totalXP.toLocaleString('fr-FR')} <Text style={{ ...Type.label, color: FORGE.accent }}>XP</Text>
-          </Text>
+          <XpCounter total={player.totalXP} />
           <Pressable accessibilityLabel="Records" accessibilityRole="button" hitSlop={12} onPress={() => router.push('/prs')}>
             <Ionicons name="trophy" size={23} color={FORGE.amber} />
           </Pressable>
@@ -82,11 +101,7 @@ export default function HomeScreen() {
         <Pressable accessibilityRole="button" onPress={() => router.push('/progres')}
           style={{ marginHorizontal: 8, marginTop: 8, gap: 12, minHeight: 48, flexDirection: 'row', alignItems: 'center' }}>
           <Text style={Type.label}>Cette semaine</Text>
-          <View style={{ flex: 1, flexDirection: 'row', gap: 4 }}>
-            {Array.from({ length: goal }, (_, i) => (
-              <View key={i} style={{ flex: 1, borderRadius: 5, height: 8, backgroundColor: i < sessions ? FORGE.accent : FORGE.bg4 }} />
-            ))}
-          </View>
+          <Segments count={goal} filled={sessions} height={8} />
           <Text style={{ ...Type.label, color: FORGE.text1 }}>{sessions}/{goal} séance{goal > 1 ? 's' : ''}</Text>
           <Ionicons name="chevron-forward" size={16} color={FORGE.text2} />
         </Pressable>
@@ -106,7 +121,7 @@ export default function HomeScreen() {
       <UpdateBanner />
 
       {last && !active && (
-        <Pressable accessibilityRole="button" onPress={() => router.push('/seance')}>
+        <Tap depth={0.98} accessibilityRole="button" onPress={() => router.push('/seance')}>
           <Card style={{ marginHorizontal: 16, marginBottom: 16, flexDirection: 'row', paddingLeft: 16, paddingTop: 12, paddingRight: 6 }}>
             <View style={{ flex: 1, gap: 4, paddingBottom: 12 }}>
               <Text style={Type.headline} numberOfLines={1}>{last.name}</Text>
@@ -116,7 +131,7 @@ export default function HomeScreen() {
             <BodyMap muscleRanks={muscles} side="front" size={46} />
             <BodyMap muscleRanks={muscles} side="back" size={46} />
           </Card>
-        </Pressable>
+        </Tap>
       )}
 
       {!active && (
@@ -125,7 +140,7 @@ export default function HomeScreen() {
         </View>
       )}
 
-      <Pressable accessibilityRole="button" onPress={() => router.push('/rang')}>
+      <Tap depth={0.98} accessibilityRole="button" onPress={() => router.push('/rang')}>
         <Card style={{ marginHorizontal: 16, padding: 16, gap: 12, borderColor: `${rank.placed ? rank.display.tier.color : FORGE.accent}55` }}>
           <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
             <RankBadge points={rank.points} unplaced={!rank.placed} size={62} showLabel={false} />
@@ -133,12 +148,9 @@ export default function HomeScreen() {
               <Text style={Type.headline}>{rank.placed ? rank.display.label : 'Premier rang'}</Text>
               <Text style={Type.body}>{rank.placed ? (rank.display.isMax ? 'Rang maximal atteint' : `Prochain rang · ${rank.display.nextLabel}`) :
                 `${rank.placements} / ${PLACEMENTS_REQUIRED} exercices classés`}</Text>
-              <View style={{ flexDirection: 'row', gap: 4 }}>
-                {Array.from({ length: PLACEMENTS_REQUIRED }, (_, i) => (
-                  <View key={i} style={{ height: 6, flex: 1, borderRadius: 4, backgroundColor:
-                    rank.placed ? (i <= rank.display.points % 5 ? rank.display.tier.color : FORGE.bg4) :
-                      i < rank.placements ? FORGE.accent : FORGE.bg4 }} />
-                ))}
+              <View style={{ flexDirection: 'row' }}>
+                <Segments count={PLACEMENTS_REQUIRED} filled={rank.placed ? rank.display.points % 5 + 1 : rank.placements}
+                  color={rank.placed ? rank.display.tier.color : FORGE.accent} />
               </View>
             </View>
             <Ionicons name="chevron-forward" size={19} color={FORGE.text2} />
@@ -147,7 +159,7 @@ export default function HomeScreen() {
             {player.level.xpForNext - player.level.xpInLevel} XP avant le niveau {player.level.level + 1}
           </Text>
         </Card>
-      </Pressable>
+      </Tap>
 
       {/* Quests */}
       <View style={{ marginHorizontal: 16, marginTop: 24 }}>
@@ -158,12 +170,12 @@ export default function HomeScreen() {
         {quests.map((q, i) => {
           const canClaim = q.done && !q.claimed;
           return (
-            <Pressable key={q.id} accessibilityRole={canClaim ? "button" : undefined} accessibilityHint={canClaim ? "Récupérer les XP" : undefined} disabled={!canClaim} onPress={() => { haptic.success(); claimQuest(q.id, q.key); }} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
+            <Tap depth={0.98} key={q.id} accessibilityRole={canClaim ? "button" : undefined} accessibilityHint={canClaim ? "Récupérer les XP" : undefined} disabled={!canClaim} onPress={() => { haptic.success(); claimQuest(q.id, q.key); }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: i < quests.length - 1 ? 1 : 0, borderBottomColor: FORGE.border }}>
-                <Animated.View key={String(q.claimed)} entering={q.claimed ? FadeIn.duration(160).reduceMotion(ReduceMotion.System) : undefined}>
+                <Stamp when={q.claimed}>
                   <Ionicons name={q.claimed ? 'checkmark-circle' : q.icon as keyof typeof Ionicons.glyphMap}
                     size={24} color={q.claimed ? FORGE.success : q.icon === 'trophy' ? FORGE.amber : q.icon === 'flame' ? FORGE.orange : FORGE.accent} />
-                </Animated.View>
+                </Stamp>
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontFamily: Font.semibold, fontSize: 14, color: q.claimed ? FORGE.text3 : FORGE.text1 }}>
                     {q.title}
@@ -174,15 +186,15 @@ export default function HomeScreen() {
                   </View>
                 </View>
                 {canClaim ? (
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: FORGE.accentFill, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 5 }}>
+                  <Animated.View exiting={FadeOutUp.duration(520)} style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: FORGE.accentFill, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 5 }}>
                     <Text style={{ fontFamily: Font.bold, fontSize: 12, color: FORGE.onAccentFill }}>+{q.xp} XP</Text>
                     <Ionicons name="checkmark" size={11} color={FORGE.onAccentFill} />
-                  </View>
+                  </Animated.View>
                 ) : (
                   <Text style={{ ...Type.label, color: q.claimed ? FORGE.success : FORGE.accentTint }}>{q.claimed ? 'Reçu' : `+${q.xp} XP`}</Text>
                 )}
               </View>
-            </Pressable>
+            </Tap>
           );
         })}
       </View>

@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react';
 import { ScrollView, View, Text, Pressable } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -9,7 +11,16 @@ import { computePlayer, workoutVolume, totalVolume, startOfWeek, toDateKey, shor
 import { MUSCLE_COLORS } from '@/constants/mockData';
 import { Card, ProgressBar, EmptyState, NeonButton } from '@/components/ui/kit';
 
+/** Une semaine du graphique : elle pousse depuis le bas. */
+function WeekBar({ index, height, color }: { index: number; height: number; color: string }) {
+  const grow = useSharedValue(0);
+  useEffect(() => { grow.value = withDelay(index * 35, withTiming(1, { duration: 420, easing: Easing.out(Easing.cubic) })); }, [index, grow]);
+  const motion = useAnimatedStyle(() => ({ transform: [{ scaleY: grow.value }] }));
+  return <Animated.View style={[{ width: '100%', height, borderTopLeftRadius: 16, borderTopRightRadius: 16, backgroundColor: color, transformOrigin: 'bottom' }, motion]} />;
+}
+
 export default function ProgresScreen() {
+  const [weekIdx, setWeekIdx] = useState(7);
   const insets = useSafeAreaInsets();
   const haptic = useHaptics();
   const { workouts, profile, active } = useStore();
@@ -130,7 +141,9 @@ export default function ProgresScreen() {
           <Card style={{ padding: 16 }}>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', marginBottom: 12 }}>
               <Text style={{ flex: 1, ...Type.headline }}>Volume</Text>
-              <Text style={{ ...Type.caption }}>8 semaines</Text>
+              <Text accessibilityLiveRegion="polite" style={{ ...Type.caption, fontVariant: ['tabular-nums'] }}>
+                {activeWeeks < 2 ? '8 semaines' : `Semaine du ${weeks[weekIdx].label} · ${Math.round(weeks[weekIdx].volume).toLocaleString('fr-FR')} kg · ${weeks[weekIdx].sessions} séance${weeks[weekIdx].sessions > 1 ? 's' : ''}`}
+              </Text>
             </View>
             {activeWeeks < 2 ? (
               <View style={{ paddingVertical: 18, alignItems: 'center', gap: 5 }}>
@@ -144,14 +157,15 @@ export default function ProgresScreen() {
                 <View style={{ flexDirection: 'row', alignItems: 'flex-end', height: 124, gap: 4 }}>
                   {weeks.map((w, i) => {
                     const h = Math.max(4, (w.volume / maxWeek) * 92);
-                    const isLast = i === weeks.length - 1;
+                    const picked = i === weekIdx;
                     return (
-                      <View key={w.key} style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', height: '100%' }}>
-                        <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: Font.semibold, fontSize: 11, color: isLast ? FORGE.accent : FORGE.text2, marginBottom: 4 }}>
+                      <Pressable key={w.key} onPress={() => { haptic.selection(); setWeekIdx(i); }} accessibilityRole="button" accessibilityState={{ selected: picked }}
+                        accessibilityLabel={`Semaine du ${w.label}, ${Math.round(w.volume)} kilos`} style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', height: '100%' }}>
+                        <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: Font.semibold, fontSize: 11, color: picked ? FORGE.accent : FORGE.text2, marginBottom: 4 }}>
                           {w.volume >= 1000 ? `${(w.volume / 1000).toFixed(0)} t` : w.volume > 0 ? Math.round(w.volume) : ''}
                         </Text>
-                        <View style={{ width: '100%', height: h, borderTopLeftRadius: 16, borderTopRightRadius: 16, backgroundColor: !w.volume ? FORGE.bg4 : isLast ? FORGE.accent : FORGE.accentFill }} />
-                      </View>
+                        <WeekBar index={i} height={h} color={picked ? FORGE.accent : w.volume ? FORGE.accentFill : FORGE.bg4} />
+                      </Pressable>
                     );
                   })}
                 </View>

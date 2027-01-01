@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { View, Text, Pressable, ScrollView, TextInput, Modal, KeyboardAvoidingView, Platform } from 'react-native';
-import Animated, { Easing, FadeIn, FadeOut, ZoomIn, useReducedMotion } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInDown, FadeInUp, FadeOutUp, LinearTransition, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -15,6 +15,7 @@ import { RestBar, RestSettings, restClock } from '@/components/RestTimer';
 import { FinishCarton, type CartonPr } from '@/components/FinishCarton';
 import { FORGE, BarlowFonts, Font, Type } from '@/constants/theme';
 import { useHaptics } from '@/constants/useHaptics';
+import { Flash, Shake, Stamp, Tap } from '@/components/ui/motion';
 import { MUSCLE_COLORS, type Exercise, type Workout, type WorkoutExercise, type SetType, type ExerciseSet } from '@/constants/mockData';
 import {
   addExercise, addSet, removeLastSet, removeExercise, finishWorkout, cancelWorkout, useStore,
@@ -142,6 +143,7 @@ export default function WorkoutScreen() {
   const [swapIdx, setSwapIdx] = useState<number | null>(null);
   const reduceMotion = useReducedMotion();
   const [confirmedSet, setConfirmedSet] = useState<ExerciseSet | null>(null);
+  const [missingReps, setMissingReps] = useState(0);
   const navigated = useRef(false);
   const repsRefs = useRef<Record<number, TextInput | null>>({});
 
@@ -185,7 +187,13 @@ export default function WorkoutScreen() {
     const inp = getInp(exIdx);
     const kg = parseFloat(inp.kg.replace(',', '.'));
     const reps = parseInt(inp.reps, 10);
-    if (isNaN(reps) || reps < 1) return;
+    if (isNaN(reps) || reps < 1) {
+      // Il manque les répétitions : le champ le montre et s’ouvre.
+      haptic.warning();
+      setMissingReps(n => n + 1);
+      repsRefs.current[exIdx]?.focus();
+      return;
+    }
     const weight = isNaN(kg) ? 0 : kg;
 
     let isNewPR = false;
@@ -260,21 +268,22 @@ export default function WorkoutScreen() {
           <Timer startTime={active.startTime} />
           <Text numberOfLines={1} style={{ fontSize: 13, fontFamily: Font.medium, color: FORGE.text2 }}>{workoutName}</Text>
         </View>
-        <Pressable onPress={() => { haptic.heavy(); setShowFinish(true); }} hitSlop={4} accessibilityRole="button" accessibilityLabel="Terminer la séance" style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: FORGE.accentFill, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 3, borderColor: '#3D1F6C' }}>
+        <Tap depth={0.88} onPress={() => { haptic.heavy(); setShowFinish(true); }} hitSlop={4} accessibilityRole="button" accessibilityLabel="Terminer la séance" style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: FORGE.accentFill, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 3, borderColor: '#3D1F6C' }}>
           <Ionicons name="checkmark" size={25} color={FORGE.onAccentFill} />
-        </Pressable>
+        </Tap>
       </View>
 
-      {rest && <RestBar secs={restSecs} total={rest.total} onAdd={addRest} onSkip={skipRest} />}
+      {rest && <RestBar secs={restSecs} total={rest.total} endsAt={rest.endsAt} onAdd={addRest} onSkip={skipRest} />}
 
       {prFlash && (
-        <Animated.View entering={reduceMotion ? undefined : FadeIn.duration(150)}
-          exiting={reduceMotion ? undefined : FadeOut.duration(100)}>
+        <Animated.View entering={FadeInUp.duration(240)} exiting={FadeOutUp.duration(160)}>
           <Pressable onPress={() => setPrFlash(null)} accessibilityRole="button"
             accessibilityLiveRegion="polite" accessibilityHint="Masquer le record"
             style={{ marginHorizontal: 14, padding: 12, borderRadius: 14, backgroundColor: FORGE.amberDim,
               flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <Ionicons name="trophy" size={26} color={FORGE.amber} />
+            <Stamp key={`${prFlash.name}-${prFlash.oneRM}`} onMount delay={160}>
+              <Ionicons name="trophy" size={26} color={FORGE.amber} />
+            </Stamp>
             <View style={{ flex: 1 }}>
               <Text style={{ ...Type.label, color: FORGE.amber }}>Nouveau record · {prFlash.name}</Text>
               <Text style={{ ...Type.body, color: FORGE.text1 }}>{prFlash.weight} kg × {prFlash.reps} · 1RM estimé à {prFlash.oneRM} kg</Text>
@@ -305,23 +314,25 @@ export default function WorkoutScreen() {
             : `${ex.sets.length} série${ex.sets.length > 1 ? 's' : ''} · ${lastSet.weight > 0 ? `${String(lastSet.weight).replace('.', ',')} kg` : 'poids du corps'} × ${lastSet.reps}`;
           if (!isOpen) {
             return (
-              <Pressable key={`${ex.exerciseId}-${exIdx}`} onPress={() => { haptic.selection(); setOpenExIdx(exIdx); }}
+              <Animated.View key={`${ex.exerciseId}-${exIdx}`} layout={LinearTransition.duration(220)}>
+              <Tap depth={0.98} onPress={() => { haptic.selection(); setConfirmedSet(null); setOpenExIdx(exIdx); }}
                 accessibilityRole="button" accessibilityState={{ expanded: false }}
                 accessibilityLabel={`Ouvrir ${ex.name}`}
-                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56,
-                  backgroundColor: pressed ? FORGE.bg3 : FORGE.bg2, borderRadius: 16, borderWidth: 1, borderColor: FORGE.border,
-                  paddingHorizontal: 14, paddingVertical: 10, marginBottom: 8 })}>
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56,
+                  backgroundColor: FORGE.bg2, borderRadius: 16, borderWidth: 1, borderColor: FORGE.border,
+                  paddingHorizontal: 14, paddingVertical: 10, marginBottom: 8 }}>
                 <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} />
                 <View style={{ flex: 1 }}>
                   <Text numberOfLines={1} style={Type.headline}>{ex.name}</Text>
                   <Text numberOfLines={1} style={{ ...Type.caption, marginTop: 2 }}>{summary}</Text>
                 </View>
                 <Ionicons name="chevron-down" size={18} color={FORGE.text3} />
-              </Pressable>
+              </Tap>
+              </Animated.View>
             );
           }
           return (
-            <View key={`${ex.exerciseId}-${exIdx}`} style={{ backgroundColor: FORGE.bg2, borderRadius: 20, borderWidth: 1, borderColor: FORGE.border, marginBottom: 12, overflow: 'hidden' }}>
+            <Animated.View key={`${ex.exerciseId}-${exIdx}`} layout={LinearTransition.duration(220)} entering={FadeIn.duration(200)} style={{ backgroundColor: FORGE.bg2, borderRadius: 20, borderWidth: 1, borderColor: FORGE.border, marginBottom: 12, overflow: 'hidden' }}>
               {/* Exercise header */}
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, padding: 13, paddingBottom: 4 }}>
                 {(movement || photo) && <ExerciseThumb exercise={{ id: ex.exerciseId, movement, photo }} color={color} size={76} plain />}
@@ -377,8 +388,11 @@ export default function WorkoutScreen() {
               {/* Sets */}
               {ex.sets.map((set, si) => {
                 const typeColor = set.type === 'warmup' ? FORGE.cyan : set.type === 'drop' ? FORGE.cyan : set.type === 'failure' ? FORGE.danger : set.isNewPR ? FORGE.amber : FORGE.text1;
+                const fresh = set === confirmedSet && !reduceMotion;
                 return (
-                  <Pressable key={si} onPress={() => openEdit(exIdx, si)} accessibilityRole="button" accessibilityLabel={`Modifier la série ${si + 1}, ${kgText(set.weight)} kg, ${set.reps} répétitions`} style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 13, paddingVertical: 7, backgroundColor: set.isNewPR ? '#453815' : '#233820' }}>
+                  <Animated.View key={si} entering={fresh ? FadeInDown.duration(220) : undefined}>
+                  <Pressable onPress={() => openEdit(exIdx, si)} accessibilityRole="button" accessibilityLabel={`Modifier la série ${si + 1}, ${kgText(set.weight)} kg, ${set.reps} répétitions`} style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 13, paddingVertical: 7, backgroundColor: set.isNewPR ? '#453815' : '#233820' }}>
+                    {fresh && <Flash color={set.isNewPR ? FORGE.amber : '#79DF72'} />}
                     <View style={{ width: 24 }}>
                       <Text style={{ fontSize: 17, fontFamily: Font.medium, color: set.type === 'warmup' ? FORGE.cyan : typeColor }}>
                         {set.type === 'warmup' ? 'W' : set.type === 'drop' ? 'D' : set.type === 'failure' ? 'F' : si + 1 - ex.sets.filter((s, i2) => i2 < si && s.type === 'warmup').length}
@@ -387,12 +401,11 @@ export default function WorkoutScreen() {
                     <Text style={{ flex: 1, fontSize: 19, fontFamily: Font.medium, fontVariant: ['tabular-nums'], color: FORGE.text1, textAlign: 'center' }}>{set.weight > 0 ? String(set.weight).replace('.', ',') : 'PC'}</Text>
                     <Text style={{ flex: 1, fontSize: 19, fontFamily: Font.medium, fontVariant: ['tabular-nums'], color: FORGE.text1, textAlign: 'center' }}>{set.reps}</Text>
                     <Text style={{ width: 46, fontSize: 16, fontFamily: Font.medium, color: FORGE.text1, textAlign: 'center' }}>{set.rir != null ? set.rir : '–'}</Text>
-                    <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: '#79DF72', borderBottomWidth: 3, borderColor: '#56B654', alignItems: 'center', justifyContent: 'center' }}>
-                      <Animated.View entering={set === confirmedSet && !reduceMotion ? ZoomIn.duration(160).easing(Easing.out(Easing.cubic)) : undefined}>
-                        <Ionicons name="checkmark" size={21} color={FORGE.bg} />
-                      </Animated.View>
-                    </View>
+                    <Stamp when={fresh} onMount delay={60} style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: '#79DF72', borderBottomWidth: 3, borderColor: '#56B654', alignItems: 'center', justifyContent: 'center' }}>
+                      <Ionicons name="checkmark" size={21} color={FORGE.bg} />
+                    </Stamp>
                   </Pressable>
+                  </Animated.View>
                 );
               })}
 
@@ -414,6 +427,7 @@ export default function WorkoutScreen() {
                 <WeightDial value={inp.kg} onChange={v => setInp(exIdx, { kg: v })} />
 
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 2, marginBottom: 10 }}>
+                  <Shake count={missingReps} style={{ flex: 1 }}>
                   <TextInput
                     ref={el => { repsRefs.current[exIdx] = el; }}
                     value={inp.reps}
@@ -423,16 +437,18 @@ export default function WorkoutScreen() {
                     keyboardType="number-pad"
                     returnKeyType="done"
                     onSubmitEditing={() => confirmSet(exIdx)}
-                    style={{ flex: 1, minWidth: 0, minHeight: 52, backgroundColor: FORGE.bg3, borderRadius: 12, paddingVertical: 9, fontSize: 19, color: FORGE.text1, textAlign: 'center', borderWidth: 1, borderColor: FORGE.border2, fontFamily: Font.extrabold }}
+                    style={{ minWidth: 0, minHeight: 52, backgroundColor: FORGE.bg3, borderRadius: 12, paddingVertical: 9, fontSize: 19, color: FORGE.text1, textAlign: 'center', borderWidth: 1, borderColor: FORGE.border2, fontFamily: Font.extrabold }}
                   />
-                  <Pressable
+                  </Shake>
+                  <Tap
+                    depth={0.9}
                     onPress={() => { haptic.selection(); setPlateFor(exIdx); }}
                     hitSlop={7}
                     accessibilityRole="button"
                     accessibilityLabel="Calculateur de disques"
                     style={{ width: 48, height: 48, borderRadius: 12, backgroundColor: FORGE.cyanDim, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(34,229,255,0.3)' }}>
                     <Ionicons name="disc" size={22} color={FORGE.cyan} />
-                  </Pressable>
+                  </Tap>
                 </View>
 
                 {/* RIR + type */}
@@ -440,16 +456,17 @@ export default function WorkoutScreen() {
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                     <Text style={{ ...Type.label }}>RIR</Text>
                     {[0, 1, 2, 3, 4, 5].map(r => (
-                      <Pressable
+                      <Tap
                         key={r}
-                        onPress={() => setInp(exIdx, { rir: inp.rir === r ? null : r })}
+                        depth={0.86}
+                        onPress={() => { haptic.selection(); setInp(exIdx, { rir: inp.rir === r ? null : r }); }}
                         hitSlop={{ top: 3, bottom: 3 }}
                         accessibilityRole="button"
                         accessibilityLabel={`RIR ${r}`}
                         accessibilityState={{ selected: inp.rir === r }}
                         style={{ flex: 1, minHeight: 42, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: inp.rir === r ? FORGE.accentTint : 'rgba(255,255,255,0.05)' }}>
                         <Text style={{ ...Type.body, fontFamily: Font.semibold, color: inp.rir === r ? FORGE.bg : FORGE.text2 }}>{r}</Text>
-                      </Pressable>
+                      </Tap>
                     ))}
                   </View>
                   <Text style={{ fontFamily: Font.medium, fontSize: 11, lineHeight: 15, color: FORGE.text3 }}>
@@ -461,9 +478,10 @@ export default function WorkoutScreen() {
                       { t: 'drop' as const, icon: 'trending-down' as const, c: FORGE.orange, label: 'Drop set', short: 'Drop' },
                       { t: 'failure' as const, icon: 'skull-outline' as const, c: FORGE.danger, label: 'Série à l’échec', short: 'Échec' },
                     ]).map(({ t, icon, c, label, short }) => (
-                      <Pressable
+                      <Tap
                         key={t}
-                        onPress={() => setInp(exIdx, { type: inp.type === t ? 'normal' : t })}
+                        depth={0.92}
+                        onPress={() => { haptic.selection(); setInp(exIdx, { type: inp.type === t ? 'normal' : t }); }}
                         hitSlop={{ top: 3, bottom: 3 }}
                         accessibilityRole="button"
                         accessibilityLabel={label}
@@ -471,16 +489,16 @@ export default function WorkoutScreen() {
                         style={{ flex: 1, minHeight: 50, borderRadius: 10, alignItems: 'center', justifyContent: 'center', gap: 3, backgroundColor: inp.type === t ? c : 'rgba(255,255,255,0.05)' }}>
                         <Ionicons name={icon} size={18} color={inp.type === t ? FORGE.bg : FORGE.text2} />
                         <Text style={{ fontFamily: Font.bold, fontSize: 11, color: inp.type === t ? FORGE.bg : FORGE.text2 }}>{short}</Text>
-                      </Pressable>
+                      </Tap>
                     ))}
                   </View>
                 </View>
 
                 <View style={{ flexDirection: 'row', gap: 8 }}>
-                  <Pressable accessibilityRole="button" onPress={() => confirmSet(exIdx)} style={({ pressed }) => ({ flex: 1, minHeight: 48, backgroundColor: FORGE.accentDim, borderRadius: 10, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, opacity: pressed ? 0.8 : 1 })}>
+                  <Tap accessibilityRole="button" onPress={() => confirmSet(exIdx)} style={{ flex: 1, minHeight: 48, backgroundColor: FORGE.accentDim, borderRadius: 10, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
                     <Ionicons name="add" size={20} color={FORGE.accentTint} />
                     <Text style={{ flexShrink: 1, color: FORGE.accentTint, fontFamily: Font.bold, fontSize: 14 }}>Ajouter une série</Text>
-                  </Pressable>
+                  </Tap>
                   {ex.sets.length > 0 && (
                     <Pressable onPress={() => { haptic.light(); removeLastSet(exIdx); }} hitSlop={4} accessibilityRole="button" accessibilityLabel="Annuler la dernière série" style={{ width: 42, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: FORGE.border2 }}>
                       <Ionicons name="arrow-undo" size={16} color={FORGE.text3} />
@@ -488,15 +506,17 @@ export default function WorkoutScreen() {
                   )}
                 </View>
               </View>
-            </View>
+            </Animated.View>
           );
         })}
 
+        <Animated.View layout={LinearTransition.duration(220)}>
         <NeonButton label="Exercices" icon="add" onPress={() => { setSwapIdx(null); setShowAddEx(true); }} />
         <Pressable accessibilityRole="button" onPress={() => { haptic.selection(); if (totalSets) setShowCancel(true); else cancelWorkout(); }}
           style={({ pressed }) => ({ minHeight: 48, marginTop: 12, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
           <Text style={{ fontFamily: Font.bold, fontSize: 14, color: FORGE.danger }}>Annuler la séance</Text>
         </Pressable>
+        </Animated.View>
       </ScrollView>
 
       {/* Add / swap exercise modal */}

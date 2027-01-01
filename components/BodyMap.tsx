@@ -4,16 +4,18 @@ import { useTheme } from '@/constants/useTheme';
 
 interface MuscleRankMap { [muscle: string]: { points: number; display: { tier: { color: string } }; count: number } }
 
-export function BodyMap({ muscleRanks, side, size = 210, sex }: {
+export function BodyMap({ muscleRanks, side, size = 210, sex, onMuscle }: {
   muscleRanks: MuscleRankMap;
   side: 'front' | 'back';
   size?: number;
   /** Par défaut, celui du profil. */
   sex?: Sex;
+  /** Rend chaque muscle touchable. */
+  onMuscle?: (muscle: string) => void;
 }) {
   return (
     <Svg width={size} height={size * 1.9} viewBox="0 0 160 304">
-      <Body front={side === 'front'} sex={sex} color={muscle => muscleRanks[muscle]?.display.tier.color ?? '#C8CBE0'} />
+      <Body front={side === 'front'} sex={sex} onMuscle={onMuscle} color={muscle => muscleRanks[muscle]?.display.tier.color ?? '#C8CBE0'} />
     </Svg>
   );
 }
@@ -86,11 +88,12 @@ const SHAPES = {
   },
 };
 
-function Body({ front, color, sex, skin = '#E5E7F5', hair = '#BBBFD8', line = '#F0F2FC' }: {
-  front: boolean; color: (muscle: string) => string; sex?: Sex; skin?: string; hair?: string; line?: string;
+function Body({ front, color, sex, skin = '#E5E7F5', hair = '#BBBFD8', line = '#F0F2FC', onMuscle }: {
+  front: boolean; color: (muscle: string) => string; onMuscle?: (muscle: string) => void; sex?: Sex; skin?: string; hair?: string; line?: string;
 }) {
   const { profile } = useStore();
   const shape = SHAPES[sex ?? profile.sex ?? 'H'];
+  const muscle = (name: string) => ({ fill: color(name), onPress: onMuscle && (() => onMuscle(name)) });
   return (
     <>
       {!!shape.hairBehind && <Path fill={hair} d={shape.hairBehind} />}
@@ -107,22 +110,22 @@ function Body({ front, color, sex, skin = '#E5E7F5', hair = '#BBBFD8', line = '#
         <G key={String(mirror)} transform={mirror ? 'translate(160 0) scale(-1 1)' : undefined}>
           <Path fill={skin} d={shape.skin} />
           <G stroke={line} strokeWidth={1.1} strokeLinejoin="round">
-            <Path fill={color('Épaules')} d={shape.shoulder} />
-            <Path fill={color(front ? 'Biceps' : 'Triceps')} d={shape.upperArm} />
-            <Path fill={color('Avant-bras')} d={shape.forearm} />
+            <Path {...muscle('Épaules')} d={shape.shoulder} />
+            <Path {...muscle(front ? 'Biceps' : 'Triceps')} d={shape.upperArm} />
+            <Path {...muscle('Avant-bras')} d={shape.forearm} />
             {front ? (
               <>
-                <Path fill={color('Pectoraux')} d={shape.chest} />
-                <Path fill={color('Abdominaux')} d={shape.abs} />
+                <Path {...muscle('Pectoraux')} d={shape.chest} />
+                <Path {...muscle('Abdominaux')} d={shape.abs} />
               </>
             ) : (
               <>
-                <Path fill={color('Dos')} d={shape.back} />
-                <Path fill={color('Fessiers')} d={shape.glutes} />
+                <Path {...muscle('Dos')} d={shape.back} />
+                <Path {...muscle('Fessiers')} d={shape.glutes} />
               </>
             )}
-            <Path fill={color(front ? 'Quadriceps' : 'Ischio-jambiers')} d={front ? shape.quads : shape.hamstrings} />
-            <Path fill={color('Mollets')} d={front ? shape.calfFront : shape.calfBack} />
+            <Path {...muscle(front ? 'Quadriceps' : 'Ischio-jambiers')} d={front ? shape.quads : shape.hamstrings} />
+            <Path {...muscle('Mollets')} d={front ? shape.calfFront : shape.calfBack} />
           </G>
         </G>
       ))}

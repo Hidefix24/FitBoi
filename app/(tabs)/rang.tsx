@@ -13,6 +13,7 @@ import {
 import { MUSCLE_ORDER } from '@/constants/mockData';
 import { BodyMap } from '@/components/BodyMap';
 import { Card, NeonButton, ProgressBar, RankBadge, TabIndicator } from '@/components/ui/kit';
+import { Segments, Stamp, Tap } from '@/components/ui/motion';
 
 export default function RangScreen() {
   const insets = useSafeAreaInsets();
@@ -24,6 +25,7 @@ export default function RangScreen() {
   const tabs = ['Aperçu', 'Exercices', 'Galerie'];
   const [tab, setTab] = useState('Aperçu');
   const [showAll, setShowAll] = useState(false);
+  const [badgeId, setBadgeId] = useState<string | null>(null);
   const [filter, setFilter] = useState<string>('Tout');
 
   const rank = player.liftoff;
@@ -31,6 +33,8 @@ export default function RangScreen() {
   const muscles = MUSCLE_ORDER.filter(m => player.muscleRanks[m]).sort((a, b) => player.muscleRanks[b].points - player.muscleRanks[a].points);
   const filtered = player.exerciseRanks.filter(r => filter === 'Tout' || r.muscle === filter);
   const shown = showAll ? filtered : filtered.slice(0, 6);
+  const badge = BADGES.find(b => b.id === badgeId);
+  const openMuscle = (muscle: string) => { haptic.selection(); setFilter(muscle); setTab('Exercices'); };
   const earned = new Set(player.badges.map(b => b.id));
 
   return (
@@ -55,18 +59,16 @@ export default function RangScreen() {
         {tab === 'Aperçu' && (
           <View style={{ paddingHorizontal: 16 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginLeft: 26, marginVertical: 6, borderRadius: 18, borderWidth: 1, borderColor: tint + '88', backgroundColor: tint + '1F', paddingVertical: 12, paddingRight: 16 }}>
-              <View style={{ marginLeft: -26, marginVertical: -14 }}>
+              <Stamp when={rank.placed} onMount delay={120} style={{ marginLeft: -26, marginVertical: -14 }}>
                 <RankBadge points={rank.points} size={80} unplaced={!rank.placed} showLabel={false} />
-              </View>
+              </Stamp>
               <View style={{ flex: 1, gap: 4 }}>
                 <Text style={{ ...Type.headline, textTransform: 'uppercase' }}>{rank.placed ? rank.display.label : 'Non classé'}</Text>
                 <Text style={{ ...Type.caption, color: FORGE.text2 }}>
                   {rank.placed ? `${player.exerciseRanks.length} exercices classés` : `${rank.placements} / ${PLACEMENTS_REQUIRED} exercices placés`}
                 </Text>
-                <View style={{ flexDirection: 'row', gap: 5, marginTop: 4 }}>
-                  {Array.from({ length: PLACEMENTS_REQUIRED }, (_, i) => (
-                    <View key={i} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: i < (rank.placed ? rank.display.points % 5 + 1 : rank.placements) ? tint : FORGE.border2 }} />
-                  ))}
+                <View style={{ flexDirection: 'row', marginTop: 4 }}>
+                  <Segments count={PLACEMENTS_REQUIRED} filled={rank.placed ? rank.display.points % 5 + 1 : rank.placements} color={tint} track={FORGE.border2} gap={5} />
                 </View>
               </View>
             </View>
@@ -75,7 +77,7 @@ export default function RangScreen() {
               <View style={{ position: 'absolute', bottom: -10, backgroundColor: FORGE.bg3, width: '94%', height: 36, borderRadius: '50%' }} />
               <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 16 }}>
                 {(['front', 'back'] as const).map(side => (
-                  <BodyMap key={side} muscleRanks={player.muscleRanks} side={side} size={Math.min(200, (width - 48) / 2)} />
+                  <BodyMap key={side} muscleRanks={player.muscleRanks} side={side} size={Math.min(200, (width - 48) / 2)} onMuscle={openMuscle} />
                 ))}
               </View>
             </View>
@@ -120,7 +122,7 @@ export default function RangScreen() {
             {muscles.map(m => {
               const muscle = player.muscleRanks[m];
               return (
-                <Pressable key={m} accessibilityRole="button" onPress={() => { haptic.selection(); setFilter(m); setTab('Exercices'); }}
+                <Tap depth={0.98} key={m} accessibilityRole="button" onPress={() => openMuscle(m)}
                   style={{ flexDirection: 'row', gap: 16, alignItems: 'center', padding: 14, backgroundColor: '#1E2B44', borderRadius: 16, marginBottom: 8 }}>
                   <RankBadge points={muscle.points} size={46} showLabel={false} />
                   <View style={{ flex: 1 }}>
@@ -128,7 +130,7 @@ export default function RangScreen() {
                     <Text style={{ color: FORGE.accentTint, fontFamily: Font.medium, fontSize: 13 }}>{muscle.display.label} · {muscle.count} exercice{muscle.count > 1 ? 's' : ''}</Text>
                   </View>
                   <Ionicons name="chevron-forward" size={20} color={FORGE.accent} />
-                </Pressable>
+                </Tap>
               );
             })}
           </View>
@@ -189,16 +191,23 @@ export default function RangScreen() {
               <Text style={{ flex: 1, fontFamily: Font.bold, fontSize: 16, color: FORGE.text1, letterSpacing: -0.3 }}>Badges</Text>
               <Text style={{ fontFamily: Font.medium, fontSize: 12, color: FORGE.text3 }}>{earned.size}/{BADGES.length}</Text>
             </View>
+            <View accessibilityLiveRegion="polite" style={{ minHeight: 44, justifyContent: 'center' }}>
+              <Animated.View key={badgeId} entering={FadeIn.duration(160)}>
+                <Text style={{ ...Type.body, color: badge ? FORGE.text1 : FORGE.text2 }}>
+                  {badge ? `${badge.desc} · ${earned.has(badge.id) ? 'obtenu' : `+${badge.xp} XP`}` : 'Touche un badge pour voir comment l’obtenir.'}
+                </Text>
+              </Animated.View>
+            </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
               {BADGES.map(b => {
                 const got = earned.has(b.id);
                 return (
-                  <View key={b.id} accessible accessibilityLabel={`${b.name}, ${got ? 'obtenu' : 'verrouillé'}, ${b.desc}`}
+                  <Tap depth={0.9} key={b.id} onPress={() => { haptic.selection(); setBadgeId(b.id); }} accessibilityRole="button" accessibilityState={{ selected: badgeId === b.id }} accessibilityLabel={`${b.name}, ${got ? 'obtenu' : 'verrouillé'}, ${b.desc}`}
                     style={{ width: fontScale > 1.15 || width < 360 ? '33.33%' : '25%', alignItems: 'center', paddingVertical: 12 }}>
                     <View style={{
                       width: 44, height: 44, borderRadius: 14,
                       backgroundColor: got ? `${b.color}18` : 'rgba(255,255,255,0.03)',
-                      borderWidth: 1, borderColor: got ? `${b.color}55` : FORGE.border,
+                      borderWidth: 1, borderColor: badgeId === b.id ? FORGE.accent : got ? `${b.color}55` : FORGE.border,
                       alignItems: 'center', justifyContent: 'center',
                     }}>
                       <Ionicons name={b.icon as keyof typeof Ionicons.glyphMap} size={24} color={got ? b.color : FORGE.text3} />
@@ -209,7 +218,7 @@ export default function RangScreen() {
                       )}
                     </View>
                     <Text style={{ textAlign: 'center', fontFamily: Font.medium, fontSize: 12, color: got ? FORGE.text1 : FORGE.text2, marginTop: 8 }}>{b.name}</Text>
-                  </View>
+                  </Tap>
                 );
               })}
             </View>

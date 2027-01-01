@@ -1,8 +1,10 @@
 import { Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import Animated, { Easing, SlideInDown } from 'react-native-reanimated';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { FORGE, Font } from '@/constants/theme';
+import { Tap } from '@/components/ui/motion';
 
 /** Liste de choix qui monte du bas de l’écran. `detail` ajoute un texte à droite, comme un nombre d’exercices.
     `images` remplace la liste par des cases illustrées. */
@@ -14,6 +16,7 @@ export function OptionSheet({ label, options, value, detail, images, onChange, o
   return (
     <Modal animationType="fade" transparent onRequestClose={onClose}>
       <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.65)', justifyContent: 'flex-end' }} onPress={onClose}>
+        <Animated.View entering={SlideInDown.duration(300).easing(Easing.out(Easing.cubic))}>
         <Pressable onPress={e => e.stopPropagation()} style={{
           backgroundColor: FORGE.bg2, borderTopLeftRadius: 24, borderTopRightRadius: 24,
           borderWidth: 1, borderColor: FORGE.border2, paddingBottom: insets.bottom + 8,
@@ -27,11 +30,11 @@ export function OptionSheet({ label, options, value, detail, images, onChange, o
             {images ? options.map(option => {
               const selected = option === value;
               return (
-                <Pressable key={option} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => { onChange(option); onClose(); }}
-                  style={({ pressed }) => ({
+                <Tap key={option} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => { onChange(option); onClose(); }}
+                  style={{
                     flexGrow: 1, flexBasis: '30%', maxWidth: '32%', alignItems: 'center', padding: 8, borderRadius: 14, borderWidth: 1,
-                    borderColor: selected ? FORGE.accent : FORGE.border, backgroundColor: selected ? FORGE.accentDim : FORGE.bg4, opacity: pressed ? 0.7 : 1,
-                  })}>
+                    borderColor: selected ? FORGE.accent : FORGE.border, backgroundColor: selected ? FORGE.accentDim : FORGE.bg4,
+                  }}>
                   {images[option]
                     ? <Image source={images[option]} style={{ width: 72, height: 72 }} contentFit="contain" accessible={false} />
                     : <View style={{ height: 72, justifyContent: 'center' }}><Ionicons name="grid-outline" size={34} color={FORGE.text2} /></View>}
@@ -39,7 +42,7 @@ export function OptionSheet({ label, options, value, detail, images, onChange, o
                     <Text style={{ fontSize: 13, lineHeight: 17, textAlign: 'center', fontFamily: Font.semibold, color: selected ? FORGE.accent : FORGE.text1 }}>{option}</Text>
                   </View>
                   {detail && <Text style={{ fontSize: 12, fontFamily: Font.medium, color: FORGE.text2 }}>{detail(option)}</Text>}
-                </Pressable>
+                </Tap>
               );
             }) : options.map((option, i) => {
               const selected = option === value;
@@ -59,6 +62,7 @@ export function OptionSheet({ label, options, value, detail, images, onChange, o
             })}
           </ScrollView>
         </Pressable>
+        </Animated.View>
       </Pressable>
     </Modal>
   );

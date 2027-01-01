@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react';
-import { View, Text, Pressable, ScrollView } from 'react-native';
+import { useEffect } from 'react';
+import { View, Text, ScrollView } from 'react-native';
 import Animated, { Easing, FadeInDown, useReducedMotion, useSharedValue, useAnimatedStyle, withDelay, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { FORGE, Font } from '@/constants/theme';
 import { useHaptics } from '@/constants/useHaptics';
+import { useCountUp } from '@/hooks/use-count-up';
+import { Stamp, Tap } from '@/components/ui/motion';
 
 export type CartonPr = { name: string; weight: number; reps: number; oneRM: number };
 
@@ -22,19 +24,8 @@ export function FinishCarton({ volume, minutes, sets, xp, prs, levelBefore, leve
   const insets = useSafeAreaInsets();
   const haptic = useHaptics();
   const reduceMotion = useReducedMotion();
-  const [count, setCount] = useState(reduceMotion ? volume : 0);
+  const count = useCountUp(Math.round(volume), 0);
   const bar = useSharedValue(0);
-
-  useEffect(() => {
-    if (reduceMotion) { setCount(volume); return; }
-    const start = Date.now();
-    const id = setInterval(() => {
-      const t = Math.min(1, (Date.now() - start) / 850);
-      setCount(Math.round(volume * (1 - Math.pow(1 - t, 3))));
-      if (t >= 1) clearInterval(id);
-    }, 32);
-    return () => clearInterval(id);
-  }, [volume, reduceMotion]);
 
   useEffect(() => {
     bar.value = withDelay(520, withSpring(progressAfter, { damping: 18, stiffness: 90 }));
@@ -83,7 +74,7 @@ export function FinishCarton({ volume, minutes, sets, xp, prs, levelBefore, leve
         </Animated.View>
 
         <Animated.View entering={step(3)} style={{ flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 28 }}>
-          <View style={{ width: 92, height: 92, alignItems: 'center', justifyContent: 'center' }}>
+          <Stamp when={levelUp} onMount delay={700} style={{ width: 92, height: 92, alignItems: 'center', justifyContent: 'center' }}>
             <Svg width={92} height={92} viewBox="0 0 80 80" style={{ position: 'absolute' }}>
               <Path d="M40 1 74 17 70 53 40 79 10 53 6 17Z" fill={FORGE.accent} />
               <Path d="M6 17 40 1 74 17 64 23 40 12 16 23Z" fill="#FFF" opacity={0.55} />
@@ -93,7 +84,7 @@ export function FinishCarton({ volume, minutes, sets, xp, prs, levelBefore, leve
               <Path d="M40 15 61 25 58 47 40 62 22 47 19 25Z" fill={FORGE.accent} opacity={0.24} />
             </Svg>
             <Text maxFontSizeMultiplier={1.15} style={{ fontFamily: Font.extrabold, fontSize: 27, color: FORGE.text1 }}>{levelAfter}</Text>
-          </View>
+          </Stamp>
           <View style={{ flex: 1 }}>
             <Text style={{ fontFamily: Font.extrabold, fontSize: 11, color: levelUp ? FORGE.success : FORGE.text3 }}>
               {levelUp ? 'Niveau gagné' : 'Niveau actuel'}
@@ -105,22 +96,23 @@ export function FinishCarton({ volume, minutes, sets, xp, prs, levelBefore, leve
         </Animated.View>
 
         {prs.length > 0 && (
-          <Animated.View entering={step(4)} style={{ alignSelf: 'flex-start', marginTop: 26, transform: [{ rotate: '-6deg' }],
-            borderWidth: 2, borderColor: 'rgba(255,197,61,0.75)', borderRadius: 8, paddingVertical: 7, paddingHorizontal: 12 }}>
+          <Stamp onMount delay={900} style={{ alignSelf: 'flex-start', marginTop: 26 }}>
+            <View style={{ transform: [{ rotate: '-6deg' }], borderWidth: 2, borderColor: 'rgba(255,197,61,0.75)', borderRadius: 8, paddingVertical: 7, paddingHorizontal: 12 }}>
             <Text style={{ fontFamily: Font.black, fontSize: 12, color: FORGE.amber }}>
               {prs.length === 1 ? 'RECORD' : `${prs.length} RECORDS`} · {String(prs[0].weight).replace('.', ',')} KG × {prs[0].reps}
             </Text>
             <Text numberOfLines={1} style={{ fontFamily: Font.semibold, fontSize: 11, color: FORGE.amber, opacity: 0.8, marginTop: 2 }}>
               {prs[0].name}
             </Text>
-          </Animated.View>
+            </View>
+          </Stamp>
         )}
 
         <Animated.View entering={step(5)} style={{ marginTop: 34 }}>
-          <Pressable onPress={onDone} accessibilityRole="button" accessibilityLabel="Fermer le résumé de séance"
-            style={({ pressed }) => ({ paddingVertical: 15, borderRadius: 14, borderWidth: 1, borderColor: FORGE.border2, alignItems: 'center', opacity: pressed ? 0.7 : 1 })}>
+          <Tap onPress={onDone} accessibilityRole="button" accessibilityLabel="Fermer le résumé de séance"
+            style={{ paddingVertical: 15, borderRadius: 14, borderWidth: 1, borderColor: FORGE.border2, alignItems: 'center' }}>
             <Text style={{ fontFamily: Font.bold, fontSize: 14, color: FORGE.text1 }}>Fermer</Text>
-          </Pressable>
+          </Tap>
         </Animated.View>
       </ScrollView>
     </View>

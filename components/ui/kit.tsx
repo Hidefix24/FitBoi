@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import Svg, { Path } from 'react-native-svg';
 import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { View, Text, Pressable, useWindowDimensions, type ViewStyle, type TextStyle, type StyleProp } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { FORGE, Font, Type, Radius } from '@/constants/theme';
 import { rankDisplay } from '@/constants/gamification';
+import { Tap } from '@/components/ui/motion';
 
 // ─── Typography ─────────────────────────────────────────────────────────────
 export function Display({ children, size = 28, color = FORGE.text1, style }: {
@@ -79,13 +80,10 @@ export function TabIndicator({ index, count, top = false }: { index: number; cou
 // ─── Navigation ────────────────────────────────────────────────────────────
 export function BackButton({ onPress }: { onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Retour" onPress={onPress}
-      style={({ pressed }) => ({
-        width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center',
-        backgroundColor: pressed ? FORGE.bg3 : FORGE.bg2,
-      })}>
+    <Tap accessibilityRole="button" accessibilityLabel="Retour" onPress={onPress} depth={0.88}
+      style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: FORGE.bg2 }}>
       <Ionicons name="chevron-back" size={24} color={FORGE.accent} />
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -138,9 +136,9 @@ export function Chip({ label, color = FORGE.text2, active, onPress, icon }: {
   );
   if (!onPress) return content;
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: active }} style={({ pressed }) => ({ opacity: pressed ? 0.65 : 1 })}>
+    <Tap onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: active }}>
       {content}
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -149,9 +147,9 @@ export function ProgressBar({ value, color = FORGE.accent, height = 6, track = '
   value: number; color?: string; height?: number; track?: string;
 }) {
   const pct = Math.max(0, Math.min(1, value));
-  const fill = useAnimatedStyle(() => ({
-    transform: [{ scaleX: withTiming(pct, { ...settle, duration: 320 }) }],
-  }));
+  const level = useSharedValue(0);
+  useEffect(() => { level.value = withTiming(pct, { ...settle, duration: 520 }); }, [pct, level]);
+  const fill = useAnimatedStyle(() => ({ transform: [{ scaleX: level.value }] }));
   return (
     <View style={{ height, borderRadius: height / 2, backgroundColor: track, overflow: 'hidden' }}>
       <Animated.View style={[{ height, borderRadius: height / 2, backgroundColor: color, transformOrigin: 'left center' }, fill]} />

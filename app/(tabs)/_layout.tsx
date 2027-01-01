@@ -1,11 +1,12 @@
-import { useEffect } from 'react';
-import { View, Text, Pressable } from 'react-native';
+import { useEffect, type ReactNode } from 'react';
+import { View, Text, Pressable, type ViewStyle } from 'react-native';
 import Animated, {
-  Easing, ReduceMotion, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming,
+  Easing, ReduceMotion, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withSpring, withTiming,
 } from 'react-native-reanimated';
 import { TabIndicator } from '@/components/ui/kit';
 import { Tabs, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useNavigationState } from '@react-navigation/native';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FORGE, Font } from '@/constants/theme';
@@ -66,6 +67,26 @@ function BannerFlame() {
   );
 }
 
+/** L’icône saute quand son onglet s’ouvre. */
+function TabIcon({ focused, style, children }: { focused: boolean; style: ViewStyle; children: ReactNode }) {
+  const pop = useSharedValue(1);
+  useEffect(() => {
+    if (focused) pop.value = withSequence(withTiming(0.82, { duration: 80 }), withSpring(1, { damping: 11, stiffness: 320 }));
+  }, [focused, pop]);
+  const motion = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));
+  return <Animated.View style={[style, motion]}>{children}</Animated.View>;
+}
+
+/** L’écran arrive du côté de son onglet. Il reste toujours visible, jamais noir. */
+function TabScene({ routeKey, children }: { routeKey: string; children: ReactNode }) {
+  const side = useNavigationState(state => Math.sign(state.routes.findIndex(route => route.key === routeKey) - state.index));
+  const motion = useAnimatedStyle(() => ({
+    opacity: withTiming(side ? 0.5 : 1, { duration: side ? 0 : 200 }),
+    transform: [{ translateX: withTiming(side * 28, { duration: side ? 0 : 280, easing: Easing.out(Easing.cubic) }) }],
+  }));
+  return <Animated.View style={[{ flex: 1 }, motion]}>{children}</Animated.View>;
+}
+
 function ArcadeTabBar({ state, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const haptic = useHaptics();
@@ -113,7 +134,7 @@ function ArcadeTabBar({ state, navigation }: BottomTabBarProps) {
                 opacity: pressed ? 0.65 : 1,
               })}
             >
-              <View style={{ width: 30, height: 30, justifyContent: 'center', alignItems: 'center',
+              <TabIcon focused={focused} style={{ width: 30, height: 30, justifyContent: 'center', alignItems: 'center',
                 backgroundColor: ['rang', 'profil'].includes(tab.name) ? tab.color : 'transparent',
                 borderRadius: tab.name === 'profil' ? 15 : 10 }}>
                 <Ionicons name={tab.icon} size={tab.name === 'rang' ? 21 : tab.name === 'profil' ? 24 : 30}
@@ -126,7 +147,7 @@ function ArcadeTabBar({ state, navigation }: BottomTabBarProps) {
                 {tab.name === 'index' && (
                   <View style={{ position: 'absolute', bottom: 3, width: 10, height: 15, backgroundColor: '#D5EDFF', borderTopLeftRadius: 5, borderTopRightRadius: 5 }} />
                 )}
-              </View>
+              </TabIcon>
               <Text numberOfLines={1} adjustsFontSizeToFit style={{
                 fontFamily: focused ? Font.bold : Font.medium, fontSize: 12,
                 color: focused ? FORGE.accent : FORGE.text2,
@@ -147,6 +168,7 @@ export default function TabLayout() {
     <Tabs
       tabBar={props => <ArcadeTabBar {...props} />}
       screenOptions={{ headerShown: false }}
+      screenLayout={({ route, children }) => <TabScene routeKey={route.key}>{children}</TabScene>}
     >
       <Tabs.Screen name="index" />
       <Tabs.Screen name="entrainement" />
