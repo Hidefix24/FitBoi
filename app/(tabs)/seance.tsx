@@ -9,6 +9,8 @@ import { useTheme } from '@/constants/useTheme';
 import { useHaptics } from '@/constants/useHaptics';
 import { MUSCLE_COLORS, Workout } from '@/constants/mockData';
 import { formatVolume } from '@/constants/gamification';
+import { MuscleDots } from '@/components/MuscleDots';
+import { WorkoutCalendar } from '@/components/WorkoutCalendar';
 import { BackButton } from '@/components/ui/kit';
 import { SetEditModal } from '@/components/SetEditModal';
 import { setText } from '@/constants/sets';
@@ -71,6 +73,8 @@ function WorkoutCard({ workout, onView, onOptions }: {
               {formatDate(workout.date)}
             </Text>
 
+            <View style={{ marginBottom: 12 }}><MuscleDots labels exercises={workout.exercises} /></View>
+
             <View style={{ flexDirection: 'row', gap: 16 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                 <Ionicons name="time-outline" size={13} color={FORGE.text3} />
@@ -113,6 +117,7 @@ export default function HistoriqueScreen() {
   const [editSet, setEditSet] = useState<{ workoutId: string, exIdx: number, setIdx: number } | null>(null);
   const editedSet = editSet && workouts.find(w => w.id === editSet.workoutId)?.exercises[editSet.exIdx]?.sets[editSet.setIdx];
   const [editWorkout, setEditWorkout] = useState<{ id: string; name: string; date: string } | null>(null);
+  const [calendar, setCalendar] = useState(false);
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [viewWorkoutId, setViewWorkoutId] = useState<string | null>(null);
   const viewWorkout = viewWorkoutId ? workouts.find(w => w.id === viewWorkoutId) ?? null : null;
@@ -157,6 +162,10 @@ export default function HistoriqueScreen() {
           <Text style={Type.title}>Historique</Text>
           <Text style={Type.body}>Toutes tes séances enregistrées</Text>
         </View>
+        <Pressable onPress={() => { haptic.selection(); setCalendar(true); }} accessibilityRole="button" accessibilityLabel="Calendrier des muscles travaillés"
+          style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="calendar" size={25} color={FORGE.accent} />
+        </Pressable>
       </View>
 
       {/* Stats bar */}
@@ -268,6 +277,8 @@ export default function HistoriqueScreen() {
           </View>
         </>
       )}
+
+      <WorkoutCalendar visible={calendar} onClose={() => setCalendar(false)} workouts={workouts} />
 
       {/* ── Options Sheet ── */}
       <Modal visible={!!optionsWorkout} animationType="slide" transparent onRequestClose={() => setOptionsWorkout(null)}>

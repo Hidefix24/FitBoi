@@ -14,6 +14,8 @@ import {
 } from '@/constants/store';
 import { useHaptics } from '@/constants/useHaptics';
 import { AvatarEditor } from '@/components/AvatarEditor';
+import { ShortcutIcon } from '@/components/ShortcutIcon';
+import { Tap } from '@/components/ui/motion';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { BodyMap } from '@/components/BodyMap';
 import { WorkoutCalendar } from '@/components/WorkoutCalendar';
@@ -59,14 +61,14 @@ export default function ProfilScreen() {
   lastWeek.setDate(lastWeek.getDate() - 7);
   const weeks = [weekActivity(workouts, lastWeek), weekActivity(workouts)];
   const shortcuts = [
-    ['shield', FORGE.accent, 'Rangs', () => router.push('/rang')],
-    ['trophy', FORGE.amber, 'Records', () => router.push('/prs')],
-    ['calendar', FORGE.pink, 'Agenda', () => setCalendar(true)],
-    ['time', FORGE.cyan, 'Historique', () => router.push('/seance')],
-    ['camera', FORGE.cyan, 'Photo', changePhoto],
-    ['clipboard', FORGE.amber, 'Routines', () => router.push('/entrainement')],
-    ['barbell', FORGE.accent, 'Exercices', () => router.push('/historique')],
-    ['brush', FORGE.pink, 'Personnage', () => setAvatarEditor(true)],
+    ['rangs', FORGE.accent, 'Rangs', () => router.push('/rang')],
+    ['records', FORGE.amber, 'Records', () => router.push('/prs')],
+    ['agenda', FORGE.pink, 'Agenda', () => setCalendar(true)],
+    ['historique', FORGE.cyan, 'Historique', () => router.push('/seance')],
+    ['photo', FORGE.cyan, 'Photo', changePhoto],
+    ['routines', FORGE.amber, 'Routines', () => router.push('/entrainement')],
+    ['exercices', FORGE.accent, 'Exercices', () => router.push('/historique')],
+    ['personnage', FORGE.pink, 'Personnage', () => setAvatarEditor(true)],
   ] as const;
 
   async function changePhoto() {
@@ -110,11 +112,11 @@ export default function ProfilScreen() {
 
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 16, marginBottom: 28 }}>
           {shortcuts.map(([icon, color, label, action]) => (
-            <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} onPress={action}
-              style={({ pressed }) => ({ width: '25%', alignItems: 'center', gap: 6, minHeight: 52, opacity: pressed ? 0.6 : 1 })}>
-              <Ionicons name={icon} size={30} color={color} />
+            <Tap key={label} depth={0.9} accessibilityRole="button" accessibilityLabel={label} onPress={() => { haptic.selection(); action(); }}
+              style={{ width: '25%', alignItems: 'center', gap: 8, minHeight: 52 }}>
+              {icon === 'personnage' ? <ProfileAvatar size={42} /> : <ShortcutIcon name={icon} color={color} />}
               <Text style={{ fontFamily: Font.medium, fontSize: 12, color: FORGE.text1 }} adjustsFontSizeToFit numberOfLines={1}>{label}</Text>
-            </Pressable>
+            </Tap>
           ))}
         </View>
 

@@ -3,6 +3,7 @@ import { ScrollView, View, Text, Pressable, Modal, Dimensions } from 'react-nati
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
+import { JOKES } from '@/constants/jokes';
 import { Font, Type } from '@/constants/theme';
 import { BackButton } from '@/components/ui/kit';
 import { computeStreak, formatKg, formatVolume, personalRecords, shortDate } from '@/constants/gamification';
@@ -151,29 +152,6 @@ function ProgressionChart({ workouts, exerciseName, period }: { workouts: Workou
   );
 }
 
-const FUNNY_QUOTES = [
-  "\"Juste un dernier set.\" — Moi, il y a 45 minutes.",
-  "Je ne suis pas accro à la salle. Je pourrais arrêter. Demain peut-être.",
-  "Mon médecin m'a dit de bouger plus. J'ai ajouté un set.",
-  "Mon chiropracteur me connaît par mon prénom. On est proches.",
-  "Le lundi c'est chest day. Le mardi aussi. Mercredi on improvisera.",
-  "Je soulève pour impressionner qui ? Personne. C'est ça le problème.",
-  "Les courbatures c'est le son des muscles qui poussent.",
-  "Légèrement accro à la créatine depuis quelques années.",
-  "J'ai pas raté de séance. C'est la séance qui m'a raté.",
-  "Mon coach dit 'une de plus'. On est à la 17ème.",
-  "Dormir 8h, c'est pour les faibles. (Je dors 8h.)",
-  "La salle est mon psy. Sauf que ça fait moins mal au portefeuille.",
-  "Quelqu'un dans ce vestiaire prend la même photo depuis 3 ans.",
-  "La prochaine séance sera la bonne. Comme la précédente.",
-  "Cardio : le mot que j'aime prononcer en pensant à autre chose.",
-  "Mon body fat : mystère total. Mon PR au développé : mémorisé à la décimale.",
-  "\"Je fais une séance courte aujourd'hui.\" — 2h15 plus tard.",
-  "Objectif de l'année : visibles avant l'été. Quel été ? On verra.",
-  "Mon split PPL a été réécrit tellement de fois qu'il a son propre historique git.",
-  "Aller à la salle un dimanche, c'est un acte de foi.",
-];
-
 const PROG_MUSCLE_ORDER = [
   'Pectoraux', 'Épaules', 'Triceps',
   'Dos', 'Biceps',
@@ -303,7 +281,7 @@ export default function ProfilScreen() {
   const [openPickerMuscles, setOpenPickerMuscles] = useState<Set<string>>(new Set());
   const [statsChartType, setStatsChartType] = useState<'radar'|'pie'|'bar'>('radar');
 
-  const [quote] = useState(() => FUNNY_QUOTES[Math.floor(Math.random() * FUNNY_QUOTES.length)]);
+  const [quote] = useState(() => JOKES[Math.floor(Math.random() * JOKES.length)]);
 
   const totalSessions = workouts.length;
   const totalVolume   = workouts.reduce((acc, w) =>

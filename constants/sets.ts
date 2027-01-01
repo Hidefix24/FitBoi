@@ -1,5 +1,5 @@
 // Lire, écrire et conseiller une série. Sans import d'écran : testé par scripts/sets.test.ts.
-import type { ExerciseSet } from './mockData';
+import type { ExerciseSet, Workout, WorkoutExercise } from './mockData';
 
 // Classés « Cardio », mais ils se comptent : notés en répétitions.
 const COUNTED = ['burpee', 'suspension-burpee', 'jumping-jack', 'squat-thrusts'];
@@ -40,6 +40,17 @@ export function readDraft(d: SetDraft, cardio: boolean): Pick<ExerciseSet, 'weig
   return reps > 0 ? { weight: Math.max(0, toNumber(d.kg)), reps } : null;
 }
 
+/** Muscles ayant au moins une série, du plus travaillé au moins travaillé. */
+export function workedMuscles(exercises: Pick<WorkoutExercise, 'muscle' | 'sets'>[]): string[] {
+  const sets = new Map<string, number>();
+  for (const e of exercises) if (e.sets.length) sets.set(e.muscle, (sets.get(e.muscle) ?? 0) + e.sets.length);
+  return [...sets].sort((a, b) => b[1] - a[1]).map(([muscle]) => muscle);
+}
+
+/** Nom de séance tiré des muscles travaillés : « Dos + Abdos ». */
+export const autoName = (exercises: Pick<WorkoutExercise, 'muscle' | 'sets'>[]) =>
+  workedMuscles(exercises).slice(0, 3).map(m => m === 'Abdominaux' ? 'Abdos' : m).join(' + ') || 'Séance libre';
+
 // Fourchette de répétitions selon l'objectif du profil.
 const REPS: Record<string, [number, number]> = { force: [3, 6], muscle: [6, 12], perte: [8, 15], forme: [8, 15] };
 
@@ -74,4 +85,35 @@ export function adviseSet(current: ExerciseSet[], last: ExerciseSet[], goal = 'm
   }
   if (ref.weight > 0 && (ref.reps >= high || (easy && ref.reps >= low))) return heavier();
   return { weight: ref.weight, reps: ref.reps + 1, why };
+}
+
+const DAY = 86400000;
+
+/** Ce que le gorille conseille pour la prochaine séance, d'après les vraies séances. `today` : AAAA-MM-JJ. */
+export function coachTips(workouts: Workout[], today: string, goal?: string): string[] {
+  const age = (date: string) => Math.round((Date.parse(today) - Date.parse(date)) / DAY);
+  const recent = workouts.filter(w => age(w.date) >= 0 && age(w.date) <= 45).sort((a, b) => b.date.localeCompare(a.date));
+  const tips: string[] = [];
+
+  // Muscle travaillé ces dernières semaines, puis laissé de côté.
+  const seen = new Map<string, number>();
+  for (const w of recent) for (const e of w.exercises)
+    if (e.sets.length && !['Cardio', 'Corps entier'].includes(e.muscle) && !seen.has(e.muscle)) seen.set(e.muscle, age(w.date));
+  const [muscle, days = 0] = [...seen].sort((a, b) => b[1] - a[1])[0] ?? [];
+  if (days >= 8) tips.push(`${muscle} : rien depuis ${days} jours. On s’en occupe à la prochaine séance ?`);
+
+  // La charge à viser, un exercice par séance récente.
+  const told = new Set<string>();
+  for (const w of recent) {
+    if (told.size === 3) break;
+    for (const e of w.exercises) {
+      if (told.has(e.name)) continue;
+      const aim = adviseSet([], e.sets, goal);
+      if (!aim || aim.weight <= 0) continue;
+      told.add(e.name);
+      tips.push(`${e.name} : vise ${comma(aim.weight)} kg × ${aim.reps}. ${aim.why}.`);
+      break;
+    }
+  }
+  return tips;
 }

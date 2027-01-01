@@ -1,4 +1,5 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { Ionicons } from '@expo/vector-icons';
 import { KeyboardAvoidingView, View, Text, TextInput, ScrollView } from 'react-native';
 import Animated, { Easing, FadeInDown, useReducedMotion, useSharedValue, useAnimatedStyle, withDelay, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,8 +14,9 @@ import { clock, comma } from '@/constants/sets';
 export type CartonPr = { name: string; weight: number; reps: number; oneRM: number };
 
 /** Seul écran de fin : bilan, nom, puis Enregistrer ou continuer la séance. */
-export function FinishCarton({ name, onName, cardioSecs, cardioKm, volume, minutes, sets, xp, prs, levelBefore, levelAfter, progressAfter, onSave, onContinue }: {
+export function FinishCarton({ name, autoName, onName, cardioSecs, cardioKm, volume, minutes, sets, xp, prs, levelBefore, levelAfter, progressAfter, onSave, onContinue }: {
   name: string;
+  autoName: string;
   onName: (name: string) => void;
   cardioSecs: number;
   cardioKm: number;
@@ -34,6 +36,7 @@ export function FinishCarton({ name, onName, cardioSecs, cardioKm, volume, minut
   const reduceMotion = useReducedMotion();
   const count = useCountUp(Math.round(volume), 0);
   const bar = useSharedValue(0);
+  const [renaming, setRenaming] = useState(false);
 
   useEffect(() => {
     bar.value = withDelay(520, withSpring(progressAfter, { damping: 18, stiffness: 90 }));
@@ -122,9 +125,16 @@ export function FinishCarton({ name, onName, cardioSecs, cardioKm, volume, minut
       </ScrollView>
       {/* Hors du défilement : le nom et les boutons restent visibles, clavier ouvert ou non. */}
       <View style={{ paddingHorizontal: 22, paddingTop: 12, paddingBottom: insets.bottom + 14, gap: 10, borderTopWidth: 1, borderTopColor: FORGE.border }}>
-        <Text style={Type.label}>Nom de la séance</Text>
-        <TextInput value={name} onChangeText={onName} accessibilityLabel="Nom de la séance" placeholder="Séance libre" placeholderTextColor={FORGE.text3} selectTextOnFocus returnKeyType="done"
-          style={{ minHeight: 52, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14, borderWidth: 1, borderColor: FORGE.border2, backgroundColor: FORGE.bg3, fontFamily: Font.semibold, fontSize: 17, color: FORGE.text1 }} />
+        {renaming ? (
+          <TextInput value={name} onChangeText={onName} accessibilityLabel="Nom de la séance" placeholder={autoName} autoFocus placeholderTextColor={FORGE.text3} selectTextOnFocus returnKeyType="done"
+            style={{ minHeight: 52, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14, borderWidth: 1, borderColor: FORGE.border2, backgroundColor: FORGE.bg3, fontFamily: Font.semibold, fontSize: 17, color: FORGE.text1 }} />
+        ) : (
+          <Tap onPress={() => { haptic.selection(); setRenaming(true); }} accessibilityRole="button" accessibilityLabel={`Renommer la séance, ${name}`}
+            style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+            <Text numberOfLines={1} style={{ ...Type.headline, flexShrink: 1 }}>{name}</Text>
+            <Ionicons name="pencil" size={15} color={FORGE.text3} />
+          </Tap>
+        )}
         <NeonButton label="Enregistrer" icon="checkmark" onPress={onSave} />
         <Tap onPress={onContinue} accessibilityRole="button" style={{ minHeight: 48, alignItems: 'center', justifyContent: 'center' }}>
           <Text style={{ fontFamily: Font.bold, fontSize: 14, color: FORGE.text2 }}>Continuer la séance</Text>

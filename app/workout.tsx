@@ -11,13 +11,14 @@ import { ExerciseResults, MuscleGrid, buildGroups } from '@/components/MuscleGri
 import { EquipmentFilter } from '@/components/EquipmentFilter';
 import { movementSlug } from '@/constants/movekit';
 import { NeonButton } from '@/components/ui/kit';
+import { PrCelebration, type Pr } from '@/components/PrCelebration';
 import { PlateCalculator } from '@/components/PlateCalculator';
 import { SetEditModal } from '@/components/SetEditModal';
 import { EMPTY_ENTRY, SetEntry, type EntryDraft } from '@/components/SetEntry';
 import { RestBar, RestSettings, restClock } from '@/components/RestTimer';
 import { FinishCarton, type CartonPr } from '@/components/FinishCarton';
 import { cancelRestNotice, scheduleRestNotice } from '@/constants/restNotice';
-import { adviseSet, clock, comma, isCardio, readDraft, setText, toNumber } from '@/constants/sets';
+import { adviseSet, autoName, clock, comma, isCardio, readDraft, setText, toNumber } from '@/constants/sets';
 import { FORGE, Font, Type } from '@/constants/theme';
 import { useHaptics } from '@/constants/useHaptics';
 import { Flash, Stamp, Tap } from '@/components/ui/motion';
@@ -63,7 +64,8 @@ export default function WorkoutScreen() {
   // Heure d'ouverture du bilan. Lire Date.now() pendant le rendu resterait figé par React Compiler.
   const [finishAt, setFinishAt] = useState<number | null>(null);
   const [showCancel, setShowCancel] = useState(false);
-  const [workoutName, setWorkoutName] = useState(active?.name ?? 'Séance libre');
+  // null : nom tiré des muscles travaillés. Une routine garde le sien.
+  const [typedName, setTypedName] = useState(active?.name && active.name !== 'Séance libre' ? active.name : null);
   const [inputs, setInputs] = useState<Record<number, EntryDraft>>({});
   // Accordéon : un seul exercice déplié à la fois, les autres restent en bande.
   const [openExIdx, setOpenExIdx] = useState<number | null>(() => (active?.exercises.length ? active.exercises.length - 1 : null));
@@ -73,7 +75,7 @@ export default function WorkoutScreen() {
   const [rest, setRest] = useState<{ endsAt: number; total: number } | null>(null);
   const [restSecs, setRestSecs] = useState(0);
   const [restFor, setRestFor] = useState<number | null>(null);
-  const [prFlash, setPrFlash] = useState<{ name: string; weight: number; reps: number; oneRM: number } | null>(null);
+  const [prFlash, setPrFlash] = useState<Pr | null>(null);
   const [plateFor, setPlateFor] = useState<number | null>(null);
   const [swapIdx, setSwapIdx] = useState<number | null>(null);
   const reduceMotion = useReducedMotion();
@@ -117,7 +119,7 @@ export default function WorkoutScreen() {
 
   // PR flash
   useEffect(() => {
-    if (!prFlash) return;
+    if (!prFlash || prFlash.before) return;
     const t = setTimeout(() => setPrFlash(null), 3000);
     return () => clearTimeout(t);
   }, [prFlash]);
@@ -142,8 +144,9 @@ export default function WorkoutScreen() {
       const sessionBest = (active.exercises[exIdx]?.sets ?? []).reduce((b, s) => Math.max(b, estimate1RM(s.weight, s.reps)), 0);
       isNewPR = new1RM > Math.max(histBest, sessionBest);
       if (isNewPR) {
-        haptic.success();
-        setPrFlash({ name: exName, weight, reps, oneRM: new1RM });
+        // Grande fête pour un record battu. Un exercice jamais fait n’a rien à battre : simple bandeau.
+        if (histBest) Keyboard.dismiss(); else haptic.success();
+        setPrFlash({ name: exName, weight, reps, oneRM: new1RM, before: histBest && Math.max(histBest, sessionBest) });
       }
     }
 
@@ -187,6 +190,8 @@ export default function WorkoutScreen() {
     closeAddEx();
   }
 
+  const muscleName = autoName(active.exercises);
+  const workoutName = typedName ?? muscleName;
   const totalSets = active.exercises.reduce((s, e) => s + e.sets.length, 0);
   const cardioSets = active.exercises.flatMap(e => e.sets).filter(st => st.secs != null);
   const totalVolume = active.exercises.reduce((s, e) => s + e.sets.reduce((a, st) => a + st.weight * st.reps, 0), 0);
@@ -221,7 +226,8 @@ export default function WorkoutScreen() {
 
       {rest && <RestBar secs={restSecs} total={rest.total} endsAt={rest.endsAt} onAdd={addRest} onSkip={skipRest} />}
 
-      {prFlash && (
+      {prFlash && prFlash.before > 0 && <PrCelebration pr={prFlash} onClose={() => setPrFlash(null)} />}
+      {prFlash && !prFlash.before && (
         <Animated.View entering={FadeInUp.duration(240)} exiting={FadeOutUp.duration(160)}>
           <Pressable onPress={() => setPrFlash(null)} accessibilityRole="button"
             accessibilityLiveRegion="polite" accessibilityHint="Masquer le record"
@@ -254,6 +260,7 @@ export default function WorkoutScreen() {
           const movement = movementSlug(ex.exerciseId) ?? chosen;
           const color = MUSCLE_COLORS[ex.muscle] ?? FORGE.accentTint;
           const last = lastWorkoutForExercise(workouts, ex.exerciseId);
+          const thumb = <ExerciseThumb exercise={{ id: ex.exerciseId, movement, photo }} color={color} size={76} plain />;
           const cardio = isCardio(ex);
           const isOpen = expandedIdx === exIdx;
           const lastSet = ex.sets[ex.sets.length - 1];
@@ -283,7 +290,7 @@ export default function WorkoutScreen() {
             <Animated.View key={`${ex.exerciseId}-${exIdx}`} layout={LinearTransition.duration(220)} entering={FadeIn.duration(200)} style={{ backgroundColor: FORGE.bg2, borderRadius: 20, borderWidth: 1, borderColor: FORGE.border, marginBottom: 12, overflow: 'hidden' }}>
               {/* Exercise header */}
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, padding: 13, paddingBottom: 4 }}>
-                {(movement || photo) && <ExerciseThumb exercise={{ id: ex.exerciseId, movement, photo }} color={color} size={76} plain />}
+                {movement ? <Movement slug={movement}>{thumb}</Movement> : photo && thumb}
                 <Pressable onPress={() => { haptic.selection(); setOpenExIdx(null); }} hitSlop={6}
                   accessibilityRole="button" accessibilityState={{ expanded: true }} accessibilityLabel={`Réduire ${ex.name}`}
                   style={{ flex: 1 }}>
@@ -402,11 +409,11 @@ export default function WorkoutScreen() {
 
       {/* Bilan : rien n'est enregistré avant le bouton Enregistrer */}
       <Modal visible={finishAt !== null} statusBarTranslucent navigationBarTranslucent animationType={reduceMotion ? "none" : "fade"} onRequestClose={() => setFinishAt(null)}>
-        <FinishCarton name={workoutName} onName={setWorkoutName}
+        <FinishCarton name={workoutName} autoName={muscleName} onName={setTypedName}
           volume={totalVolume} minutes={previewWorkout.duration} sets={totalSets} xp={xpPreview} prs={prs}
           cardioSecs={cardioSets.reduce((sum, st) => sum + st.secs!, 0)} cardioKm={cardioSets.reduce((sum, st) => sum + (st.km ?? 0), 0)}
           levelBefore={player.level.level} levelAfter={after.level.level} progressAfter={after.level.progress}
-          onSave={() => { haptic.heavy(); setFinishAt(null); finishWorkout(workoutName.trim() || 'Séance libre'); }}
+          onSave={() => { haptic.heavy(); setFinishAt(null); finishWorkout(workoutName.trim() || muscleName); }}
           onContinue={() => { haptic.selection(); setFinishAt(null); }} />
       </Modal>
 

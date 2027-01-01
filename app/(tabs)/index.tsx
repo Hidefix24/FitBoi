@@ -6,12 +6,14 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { FORGE, Font, Type } from '@/constants/theme';
 import { useStore, claimQuest, startWorkout } from '@/constants/store';
+import { coachTips } from '@/constants/sets';
 import { useHaptics } from '@/constants/useHaptics';
 import { useCountUp } from '@/hooks/use-count-up';
-import { PLACEMENTS_REQUIRED, computePlayer, dailyQuests, shortDate, weekActivity, workoutVolume } from '@/constants/gamification';
+import { PLACEMENTS_REQUIRED, computePlayer, dailyQuests, shortDate, toDateKey, weekActivity, workoutVolume } from '@/constants/gamification';
 import { Card, NeonButton, ProgressBar, RankBadge } from '@/components/ui/kit';
 import { Segments, Stamp, Tap } from '@/components/ui/motion';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
+import { Coach } from '@/components/Coach';
 import { BodyMap } from '@/components/BodyMap';
 import { UpdateBanner } from '@/components/UpdateBanner';
 
@@ -51,6 +53,10 @@ export default function HomeScreen() {
   const sessions = workouts.filter(w => week.some(day => day.key === w.date)).length;
   const doneToday = week.some(day => day.isToday && day.done);
   const last = recent[0];
+  const status = active ? `${active.exercises.length} exercice${active.exercises.length !== 1 ? 's' : ''} dans ta séance en cours.`
+    : doneToday ? 'Séance terminée pour aujourd’hui. Bonne récupération !'
+    : sessions >= goal ? 'Objectif de la semaine atteint !'
+    : sessions ? 'Une nouvelle séance pour avancer vers ton objectif ?' : 'On lance la semaine ?';
   const muscles = Object.fromEntries((last?.exercises ?? []).map(e => [
     e.muscle, { points: 1, count: 1, display: { tier: { color: FORGE.accent } } },
   ]));
@@ -107,15 +113,12 @@ export default function HomeScreen() {
         </Pressable>
       </View>
 
-      <View style={{ alignItems: 'center', paddingHorizontal: 16, paddingVertical: 22 }}>
+      <View style={{ alignItems: 'center', paddingHorizontal: 16, paddingVertical: 20, gap: 12 }}>
         <Text style={{ ...Type.title, textAlign: 'center' }}>
           {doneToday ? 'Bel effort' : 'Salut'}, {profile.name.split(' ')[0]} !
         </Text>
-        <Text style={{ ...Type.body, textAlign: 'center', marginTop: 6 }}>
-          {active ? `${active.exercises.length} exercice${active.exercises.length !== 1 ? 's' : ''} dans ta séance en cours.` : doneToday ? 'Séance terminée pour aujourd’hui. Bonne récupération !' :
-            sessions >= goal ? 'Objectif de la semaine atteint !' : sessions ? 'Une nouvelle séance pour avancer vers ton objectif ?' :
-            'On lance la semaine ?'}
-        </Text>
+        {/* Nouvelle clé quand la situation change : il reparle aussitôt, conseil d’abord. */}
+        <Coach key={`${workouts.length}-${!!active}`} tips={[status, ...(active ? [] : coachTips(workouts, toDateKey(new Date()), profile.goal))]} />
       </View>
 
       <UpdateBanner />

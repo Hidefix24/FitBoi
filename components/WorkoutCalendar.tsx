@@ -5,7 +5,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Font } from '@/constants/theme';
 import { useTheme } from '@/constants/useTheme';
 import { useHaptics } from '@/constants/useHaptics';
-import { MUSCLE_COLORS, type Workout } from '@/constants/mockData';
+import { MuscleDots } from '@/components/MuscleDots';
+import { MUSCLE_COLORS, type Workout, type WorkoutExercise } from '@/constants/mockData';
+import { workedMuscles } from '@/constants/sets';
 
 const MONTHS_FR = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
   'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
@@ -26,12 +28,8 @@ export function WorkoutCalendar({ visible, onClose, workouts }: Props) {
   const [month, setMonth] = useState(today.getMonth());
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
 
-  const dateToMuscles = new Map<string, string[]>();
-  workouts.forEach(w => {
-    const muscles = w.exercises.map(e => e.muscle);
-    const existing = dateToMuscles.get(w.date) || [];
-    dateToMuscles.set(w.date, [...new Set([...existing, ...muscles])]);
-  });
+  const byDate = new Map<string, WorkoutExercise[]>();
+  workouts.forEach(w => byDate.set(w.date, [...(byDate.get(w.date) ?? []), ...w.exercises]));
   const isFuture = year > today.getFullYear() || (year === today.getFullYear() && month > today.getMonth());
 
   function prevMonth() {
@@ -94,8 +92,8 @@ export function WorkoutCalendar({ visible, onClose, workouts }: Props) {
                 {cells.slice(row * 7, row * 7 + 7).map((day, col) => {
                   if (!day) return <View key={col} style={{ flex: 1, height: 44 }} />;
                   const ds = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-                  const muscles = dateToMuscles.get(ds) || [];
-                  const hasWorkout = muscles.length > 0;
+                  const done = byDate.get(ds) ?? [];
+                  const hasWorkout = done.length > 0;
                   const isToday = today.getFullYear() === year && today.getMonth() === month && today.getDate() === day;
                   const isSelected = selectedDate === ds;
                   return (
@@ -110,11 +108,7 @@ export function WorkoutCalendar({ visible, onClose, workouts }: Props) {
                           {day}
                         </Text>
                       </View>
-                      <View style={{ flexDirection: 'row', gap: 3, marginTop: 4, height: 4, justifyContent: 'center', width: '100%' }}>
-                        {muscles.slice(0, 4).map(m => (
-                          <View key={m} style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: MUSCLE_COLORS[m] ?? FORGE.accent }} />
-                        ))}
-                      </View>
+                      <View style={{ marginTop: 3, height: 7 }}><MuscleDots exercises={done} max={4} size={7} /></View>
                     </Pressable>
                   );
                 })}
@@ -160,7 +154,7 @@ export function WorkoutCalendar({ visible, onClose, workouts }: Props) {
                     </Text>
                     {monthWorkouts.slice(0, 4).map(w => (
                       <View key={w.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 5, borderBottomWidth: 1, borderBottomColor: FORGE.border }}>
-                        <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: FORGE.accent }} />
+                        <MuscleDots exercises={w.exercises} max={4} size={8} />
                         <Text style={{ flex: 1, fontSize: 13, color: FORGE.text1, fontFamily: Font.medium }} numberOfLines={1}>{w.name}</Text>
                         <Text style={{ fontFamily: Font.medium, fontSize: 11, color: FORGE.text3 }}>{w.date.slice(8)}/{w.date.slice(5, 7)}</Text>
                       </View>
@@ -180,7 +174,7 @@ export function WorkoutCalendar({ visible, onClose, workouts }: Props) {
               <View style={{ marginTop: 16 }}>
                 <Text style={{ fontSize: 11, fontFamily: Font.bold, color: FORGE.text3, marginBottom: 8, }}>Légende musculaire</Text>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-                  {[...new Set(monthWorkouts.flatMap(w => w.exercises.map(e => e.muscle)))].map(m => (
+                  {workedMuscles(monthWorkouts.flatMap(w => w.exercises)).map(m => (
                     <View key={m} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                       <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: MUSCLE_COLORS[m] ?? FORGE.accent }} />
                       <Text style={{ fontFamily: Font.medium, fontSize: 11, color: FORGE.text2 }}>{m}</Text>

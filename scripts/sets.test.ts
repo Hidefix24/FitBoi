@@ -2,7 +2,7 @@
 import assert from 'node:assert';
 import test from 'node:test';
 // @ts-ignore Node exige l'extension
-import { adviseSet, clock, draftOf, EMPTY_DRAFT, isCardio, readDraft, setText } from '../constants/sets.ts';
+import { adviseSet, autoName, clock, coachTips, draftOf, EMPTY_DRAFT, isCardio, readDraft, setText } from '../constants/sets.ts';
 
 const pick = (a: ReturnType<typeof adviseSet>) => a && [a.weight, a.reps];
 
@@ -45,6 +45,28 @@ test('burpees et compagnie : en répétitions, le reste du cardio en temps', () 
   assert.equal(isCardio({ id: 'running', muscle }), true);
   assert.equal(isCardio({ exerciseId: 'jump-rope', muscle }), true);
   assert.equal(isCardio({ id: 'squat', muscle: 'Quadriceps' }), false);
+});
+
+test('gorille : conseils d’après les vraies séances', () => {
+  const day = (date: string, name: string, muscle: string, sets: object[]) => ({ id: date, date, name: 'S', duration: 1, exercises: [{ exerciseId: name, name, muscle, sets }] }) as never;
+  assert.deepEqual(coachTips([], '2027-01-01'), []);
+  assert.deepEqual(coachTips([
+    day('2026-12-31', 'Course', 'Cardio', [{ weight: 0, reps: 0, secs: 600 }]),
+    day('2026-12-30', 'Squat', 'Quadriceps', [{ weight: 60, reps: 12 }]),
+    day('2026-12-20', 'Tractions', 'Dos', [{ weight: 0, reps: 8 }]),
+    day('2026-10-01', 'Curl', 'Biceps', [{ weight: 10, reps: 8 }]),
+  ], '2027-01-01'), [
+    'Dos : rien depuis 12 jours. On s’en occupe à la prochaine séance ?',
+    'Squat : vise 62,5 kg × 10. Dernière fois : 60 kg × 12.',
+  ]);
+});
+
+test('nom de séance : les muscles, le plus travaillé d’abord', () => {
+  const ex = (muscle: string, count: number) => ({ muscle, sets: Array(count).fill({ weight: 1, reps: 1 }) });
+  assert.equal(autoName([]), 'Séance libre');
+  assert.equal(autoName([ex('Biceps', 0)]), 'Séance libre');
+  assert.equal(autoName([ex('Abdominaux', 2), ex('Dos', 2), ex('Dos', 3), ex('Biceps', 0)]), 'Dos + Abdos');
+  assert.equal(autoName([ex('Dos', 4), ex('Biceps', 3), ex('Cardio', 1), ex('Mollets', 2)]), 'Dos + Biceps + Mollets');
 });
 
 test('musculation', () => {

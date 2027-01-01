@@ -51,23 +51,26 @@ export function Preview({ slug, aspectRatio = 0.9 }: { slug: string; aspectRatio
   );
 }
 
-export function Movement({ slug: saved, compact = false }: { slug: string; compact?: boolean }) {
+/** `children` remplace le bouton : les toucher ouvre la démonstration. */
+export function Movement({ slug: saved, compact = false, children }: { slug: string; compact?: boolean; children?: React.ReactNode }) {
   const [visible, setVisible] = useState(false);
   const reduced = useReducedMotion();
   const slug = currentSlug(saved);
-  if (!slug) return null;
+  if (!slug) return children;
   const name = movementNames[slug];
   return (
     <>
       <Pressable accessibilityRole="button" accessibilityLabel={`Voir le mouvement · ${name}`}
         onPress={() => setVisible(true)}
         style={({ pressed }) => ({ flexDirection: 'row', gap: 8, alignItems: 'center', minHeight: 44,
-          paddingHorizontal: compact ? 0 : 12, borderRadius: 12, backgroundColor: compact ? 'transparent' : FORGE.accentDim,
+          paddingHorizontal: compact || children ? 0 : 12, borderRadius: 12, backgroundColor: compact || children ? 'transparent' : FORGE.accentDim,
           opacity: pressed ? 0.65 : 1 })}>
-        <Ionicons name="play-circle" size={compact ? 19 : 26} color={FORGE.accent} />
-        <Text style={{ ...Type.body, flexShrink: 1, fontFamily: Font.bold, color: FORGE.accent }}>
-          {compact ? 'Mouvement' : 'Voir le mouvement 3D'}
-        </Text>
+        {children ?? <>
+          <Ionicons name="play-circle" size={compact ? 19 : 26} color={FORGE.accent} />
+          <Text style={{ ...Type.body, flexShrink: 1, fontFamily: Font.bold, color: FORGE.accent }}>
+            {compact ? 'Mouvement' : 'Voir le mouvement 3D'}
+          </Text>
+        </>}
       </Pressable>
       {visible && (
         <Modal transparent animationType={reduced ? 'none' : 'fade'} onRequestClose={() => setVisible(false)}>
