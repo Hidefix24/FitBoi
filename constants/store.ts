@@ -3,7 +3,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import type { Workout, WorkoutExercise, ExerciseSet, Exercise, Program, BodyMetric } from './mockData';
 import { EXERCISES as BASE_EXERCISES, MOCK_PROGRAMS } from './mockData';
 import type { Avatar } from '@/components/ProfileAvatar';
-import { flagPRs, xpForWorkout } from './gamification';
+import { flagPRs, sameExercise, xpForWorkout } from './gamification';
 
 const STORE_PATH = (FileSystem.documentDirectory ?? '') + 'fitboi-store.json';
 let _persistTimer: ReturnType<typeof setTimeout> | null = null;
@@ -276,9 +276,10 @@ export function cancelWorkout() {
   notify();
 }
 
+/** Ajoute les séances absentes. Même jour et un exercice en commun : c’est la même séance, notée dans les deux applis. */
 export function importWorkouts(incoming: Workout[]): number {
-  const existingIds = new Set(_workouts.map(w => w.id));
-  const toAdd = incoming.filter(w => !existingIds.has(w.id));
+  const toAdd = incoming.filter(w => !_workouts.some(mine => mine.id === w.id
+    || (mine.date === w.date && mine.exercises.some(a => w.exercises.some(b => sameExercise(a, b))))));
   _workouts = [..._workouts, ...toAdd].sort((a, b) => b.date.localeCompare(a.date));
   notify();
   return toAdd.length;

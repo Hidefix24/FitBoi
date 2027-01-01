@@ -1,4 +1,4 @@
-import type { Workout, WorkoutExercise, ExerciseSet } from './mockData';
+import type { Exercise, Workout, WorkoutExercise, ExerciseSet } from './mockData';
 
 // Import depuis l'app Android FitNotes (export CSV).
 // Format : Date,Exercise,Category,Weight,Weight Unit,Reps,Distance,Distance Unit,Time,Comment
@@ -60,7 +60,7 @@ function normalizeDate(raw: string): string | null {
   return null;
 }
 
-export function parseFitNotesCSV(text: string): Workout[] {
+function parseFitNotesCSV(text: string): Workout[] {
   const lines = text.split(/\r?\n/).filter(l => l.trim().length);
   if (lines.length < 2) return [];
   const header = parseCsvLine(lines[0]).map(h => h.trim().toLowerCase());
@@ -118,4 +118,71 @@ export function parseFitNotesCSV(text: string): Workout[] {
         exercises,
       };
     });
+}
+
+// Import depuis Liftoff (export CSV en français). Poids toujours en livres, distance telle que saisie (km).
+// Date,Durée,Nom de la séance,Nom de l'exercice,Ordre des séries,Poids,Réps,Distance,Secondes,RPE,Notes
+
+// Nom Liftoff → exercice de la bibliothèque. Les noms identiques se retrouvent seuls.
+const LIFTOFF_NAMES: Record<string, string> = {
+  'Développé couché avec haltères': 'dumbbell-press', 'Développé décliné pectoraux iso-latéral': 'decline-machine-chest-press', 'Écartés bas-haut à la poulie': 'cable-low-to-high-fly',
+  'Développé épaules assis avec haltères': 'dumbbell-seated-overhead-press', 'Élévations latérales haltères': 'lateral-raise', 'Élévations latérales assis avec haltères': 'dumbbell-seated-lateral-raises',
+  'Élévations frontales haltères': 'front-raise', 'Écartés inversés avec haltères': 'rear-delt-fly',
+  'Tirage assis unilatéral à la poulie': 'cable-seated-single-arm-row', 'Pull-over poulie bras tendus': 'straight-pulldown', 'Rowing T-bar': 'machine-plate-loaded-t-bar-row',
+  'Tirage vertical prise neutre': 'neutral-grip-lat-pulldown', 'Tractions prise neutre': 'neutral-grip-pull-up',
+  'Curl incliné avec haltères': 'incline-curl', 'Curl marteau assis': 'hammer-curl',
+  'Extension triceps à la corde': 'tricep-pushdown', 'Extension triceps à la poulie haute': 'cable-bar-pushdown', 'Extension triceps couché à la barre EZ': 'ez-bar-skullcrusher',
+  'Extension des jambes': 'leg-extension', 'Leg curl allongé': 'leg-curl',
+  'Mollets à la machine': 'calf-raise', 'Élévation des mollets assis': 'seated-calf', 'Donkey calf raise': 'bodyweight-donkey-calf-raise',
+  'Crunch à la poulie': 'cable-crunch', 'Relevé de jambes suspendu': 'leg-raise',
+  'Tapis de course': 'treadmill-run', 'Vélo indoor': 'indoor-cycling-spin-bike', 'Machine à escaliers': 'stair-climber',
+};
+// Sans équivalent sûr : ils restent à part, rangés dans le bon muscle.
+const LIFTOFF_MUSCLES: Record<string, string> = {
+  'Goblet Smith': 'Quadriceps', 'Soulevé de terre roumain smith': 'Ischio-jambiers', 'poulie haut pec Unilateral': 'Pectoraux',
+  'Câble archer': 'Épaules', 'Tirage poulie épaules': 'Épaules', 'Oiseau à la poulie un bras': 'Épaules', 'Tirage corde poulie': 'Dos',
+  'Curl à la barre EZ': 'Biceps', 'Curl biceps unilatéral à la poulie': 'Biceps', 'Sit-up décliné': 'Abdominaux',
+};
+const plain = (name: string) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_');
+
+function parseLiftoffCSV(text: string, library: Exercise[]): Workout[] {
+  const [head, ...lines] = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim());
+  const header = parseCsvLine(head).map(h => h.trim());
+  const byId = new Map(library.map(e => [e.id, e]));
+  const byName = new Map(library.map(e => [plain(e.name), e]));
+  const sessions = new Map<string, Workout>();
+
+  for (const line of lines) {
+    const cols = parseCsvLine(line);
+    const get = (column: string) => (cols[header.indexOf(column)] ?? '').trim();
+    const num = (column: string) => parseFloat(get(column).replace(',', '.')) || 0;
+    const start = get('Date'), date = normalizeDate(start), name = get("Nom de l'exercice");
+    const reps = Math.round(num('Réps')), secs = Math.round(num('Secondes'));
+    if (!date || !name || (reps < 1 && secs < 1)) continue;
+
+    let session = sessions.get(start);
+    if (!session) {
+      const [h = 0, m = 0, s = 0] = (get('Durée').match(/\d+/g) ?? []).map(Number);
+      session = { id: `liftoff_${start}`, date, name: get('Nom de la séance'), duration: Math.max(1, Math.round(h * 60 + m + s / 60)), exercises: [] };
+      sessions.set(start, session);
+    }
+    const known = byId.get(LIFTOFF_NAMES[name] ?? '') ?? byName.get(plain(name));
+    const exerciseId = known?.id ?? `liftoff_${plain(name)}`;
+    let exercise = session.exercises.find(e => e.exerciseId === exerciseId);
+    if (!exercise) {
+      exercise = { exerciseId, name: known?.name ?? name, muscle: known?.muscle ?? LIFTOFF_MUSCLES[name] ?? (reps < 1 ? 'Cardio' : 'Autres'), sets: [] };
+      session.exercises.push(exercise);
+    }
+    exercise.sets.push(reps < 1
+      ? { weight: 0, reps: 0, secs, km: num('Distance') || undefined }
+      : { weight: Math.round(num('Poids') * 0.45359237 * 10) / 10, reps });
+    const note = get('Notes');
+    if (note) exercise.notes = exercise.notes ? `${exercise.notes} · ${note}` : note;
+  }
+  return [...sessions.values()].sort((a, b) => b.id.localeCompare(a.id));
+}
+
+/** Reconnaît seul un export Liftoff ou FitNotes. Vide si le fichier n’est ni l’un ni l’autre. */
+export function parseWorkoutsCSV(text: string, library: Exercise[]): Workout[] {
+  return text.split('\n', 1)[0].includes("Nom de l'exercice") ? parseLiftoffCSV(text, library) : parseFitNotesCSV(text);
 }

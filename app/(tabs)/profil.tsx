@@ -1,7 +1,7 @@
 import { useReducedMotion } from 'react-native-reanimated';
 import { useState } from 'react';
 import {
-  ScrollView, View, Text, Pressable, TextInput, Modal, Alert, Switch,
+  ScrollView, View, Text, Pressable, TextInput, Modal, Alert,
 } from 'react-native';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -103,12 +103,11 @@ export default function ProfilScreen() {
           </Pressable>
         </View>
 
-        <Pressable onPress={changePhoto} accessibilityRole="button" accessibilityLabel="Changer la photo de profil"
-          style={{ alignSelf: 'center', marginBottom: 24 }}>
+        <View style={{ alignSelf: 'center', marginBottom: 24 }}>
           {profile.photoUri ? (
             <Image source={{ uri: profile.photoUri }} style={{ width: 156, height: 156, borderRadius: 78 }} contentFit="cover" />
           ) : <ProfileAvatar alive size={156} />}
-        </Pressable>
+        </View>
 
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 16, marginBottom: 28 }}>
           {shortcuts.map(([icon, color, label, action]) => (
@@ -210,47 +209,6 @@ export default function ProfilScreen() {
               <Text style={{ fontFamily: Font.medium, fontSize: 12, color: FORGE.text3 }}>{shortDate(lastMetrics[0].date)} · touche pour supprimer</Text>
             </Pressable>
           )}
-        </View>
-
-        {/* Settings */}
-        <View style={card}>
-          <SectionTitle icon="settings">Réglages rapides</SectionTitle>
-          <View style={{ borderTopWidth: 1, borderTopColor: FORGE.border }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: FORGE.border }}>
-              <Ionicons name="calendar-outline" size={16} color={FORGE.accentTint} />
-              <Text style={{ flex: 1, fontFamily: Font.medium, fontSize: 13, color: FORGE.text1 }}>Séances par semaine</Text>
-              <Pressable onPress={() => updateProfile({ weeklyGoal: Math.max(1, (profile.weeklyGoal ?? 3) - 1) })} accessibilityRole="button" accessibilityLabel="Une séance de moins" hitSlop={12}><Ionicons name="remove-circle-outline" size={24} color={FORGE.text3} /></Pressable>
-              <Text style={{ fontFamily: Font.black, fontSize: 16, color: FORGE.accent, minWidth: 16, textAlign: 'center' }}>{profile.weeklyGoal ?? 3}</Text>
-              <Pressable onPress={() => updateProfile({ weeklyGoal: Math.min(7, (profile.weeklyGoal ?? 3) + 1) })} accessibilityRole="button" accessibilityLabel="Une séance de plus" hitSlop={12}><Ionicons name="add-circle-outline" size={24} color={FORGE.accent} /></Pressable>
-            </View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: FORGE.border }}>
-              <Ionicons name="body-outline" size={16} color={FORGE.pink} />
-              <Text style={{ flex: 1, fontFamily: Font.medium, fontSize: 13, color: FORGE.text1 }}>Silhouettes</Text>
-              {(['H', 'F'] as const).map(s => (
-                <Pressable key={s} onPress={() => updateProfile({ sex: s })} accessibilityRole="button" accessibilityState={{ selected: profile.sex === s }} hitSlop={6} style={{ paddingHorizontal: 8, paddingVertical: 10, borderRadius: 8, backgroundColor: profile.sex === s ? FORGE.accentFill : 'rgba(255,255,255,0.05)' }}>
-                  <Text style={{ fontFamily: Font.semibold, fontSize: 12, color: profile.sex === s ? FORGE.onAccentFill : FORGE.text3 }}>{s === 'H' ? 'Homme' : 'Femme'}</Text>
-                </Pressable>
-              ))}
-            </View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: FORGE.border }}>
-              <Ionicons name="phone-portrait-outline" size={16} color={FORGE.cyan} />
-              <Text style={{ flex: 1, fontFamily: Font.medium, fontSize: 13, color: FORGE.text1 }}>Vibrations</Text>
-              <Switch
-                value={profile.hapticsEnabled !== false}
-                onValueChange={v => updateProfile({ hapticsEnabled: v })}
-                trackColor={{ false: FORGE.border2, true: `${FORGE.accent}80` }}
-                thumbColor={profile.hapticsEnabled !== false ? FORGE.accent : FORGE.text3}
-              />
-            </View>
-            <Pressable onPress={() => router.push('/settings')} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, opacity: pressed ? 0.7 : 1 })}>
-              <Ionicons name="cloud-download-outline" size={16} color={FORGE.accentTint} />
-              <View style={{ flex: 1 }}>
-                <Text style={{ fontFamily: Font.medium, fontSize: 13, color: FORGE.text1 }}>Données & import</Text>
-                <Text style={{ fontFamily: Font.medium, fontSize: 12, color: FORGE.text3, marginTop: 1 }}>Importer FitNotes, réglages avancés</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={14} color={FORGE.text3} />
-            </Pressable>
-          </View>
         </View>
       </ScrollView>
 
