@@ -36,7 +36,7 @@ export function AvatarEditor({ onClose }: { onClose: () => void }) {
               <Ionicons name="close" size={24} color={FORGE.text1} />
             </Pressable>
           </View>
-          <View style={{ alignItems: 'center' }}><ProfileAvatar size={140} avatar={avatar} /></View>
+          <View style={{ alignItems: 'center' }}><ProfileAvatar alive size={140} avatar={avatar} /></View>
           <ScrollView style={{ flexShrink: 1, borderTopWidth: 1, borderTopColor: FORGE.border2 }} contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 20, gap: 20 }}>
             {profile.photoUri && (
               <Pressable onPress={() => { haptic.selection(); updateProfile({ photoUri: null }); }} accessibilityRole="button"

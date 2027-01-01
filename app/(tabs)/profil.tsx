@@ -107,7 +107,7 @@ export default function ProfilScreen() {
           style={{ alignSelf: 'center', marginBottom: 24 }}>
           {profile.photoUri ? (
             <Image source={{ uri: profile.photoUri }} style={{ width: 156, height: 156, borderRadius: 78 }} contentFit="cover" />
-          ) : <ProfileAvatar size={156} />}
+          ) : <ProfileAvatar alive size={156} />}
         </Pressable>
 
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 16, marginBottom: 28 }}>
