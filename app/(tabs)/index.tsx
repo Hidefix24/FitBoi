@@ -6,6 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { FORGE, Font, Type } from '@/constants/theme';
 import { useStore, claimQuest, startWorkout } from '@/constants/store';
+import type { Workout } from '@/constants/mockData';
 import { coachTips } from '@/constants/sets';
 import { useHaptics } from '@/constants/useHaptics';
 import { useCountUp } from '@/hooks/use-count-up';
@@ -52,12 +53,11 @@ export default function HomeScreen() {
   const goal = profile.weeklyGoal ?? 3;
   const sessions = workouts.filter(w => week.some(day => day.key === w.date)).length;
   const doneToday = week.some(day => day.isToday && day.done);
-  const last = recent[0];
   const status = active ? `${active.exercises.length} exercice${active.exercises.length !== 1 ? 's' : ''} dans ta séance en cours.`
     : doneToday ? 'Séance terminée pour aujourd’hui. Bonne récupération !'
     : sessions >= goal ? 'Objectif de la semaine atteint !'
     : sessions ? 'Une nouvelle séance pour avancer vers ton objectif ?' : 'On lance la semaine ?';
-  const muscles = Object.fromEntries((last?.exercises ?? []).map(e => [
+  const worked = (w: Workout) => Object.fromEntries(w.exercises.map(e => [
     e.muscle, { points: 1, count: 1, display: { tier: { color: FORGE.accent } } },
   ]));
 
@@ -122,20 +122,6 @@ export default function HomeScreen() {
       </View>
 
       <UpdateBanner />
-
-      {last && !active && (
-        <Tap depth={0.98} accessibilityRole="button" onPress={() => router.push('/seance')}>
-          <Card style={{ marginHorizontal: 16, marginBottom: 16, flexDirection: 'row', paddingLeft: 16, paddingTop: 12, paddingRight: 6 }}>
-            <View style={{ flex: 1, gap: 4, paddingBottom: 12 }}>
-              <Text style={Type.headline} numberOfLines={1}>{last.name}</Text>
-              <Text style={Type.body}>Terminée · {shortDate(last.date)}</Text>
-              <Text style={Type.body}>{last.duration} min · {Math.round(workoutVolume(last)).toLocaleString('fr-FR')} kg</Text>
-            </View>
-            <BodyMap muscleRanks={muscles} side="front" size={46} />
-            <BodyMap muscleRanks={muscles} side="back" size={46} />
-          </Card>
-        </Tap>
-      )}
 
       {!active && (
         <View style={{ paddingHorizontal: 16, marginBottom: 16 }}>
@@ -221,6 +207,10 @@ export default function HomeScreen() {
                   <Text style={{ fontFamily: Font.medium, fontSize: 12, color: FORGE.text3, marginTop: 1 }}>{w.exercises.length} exercice{w.exercises.length > 1 ? 's' : ''} · {Math.round(workoutVolume(w)).toLocaleString('fr-FR')} kg</Text>
                 </View>
                 {!!w.xp && <Text style={{ fontFamily: Font.bold, fontSize: 12, color: FORGE.accent }}>+{w.xp} XP</Text>}
+                <View style={{ flexDirection: 'row' }}>
+                  <BodyMap muscleRanks={worked(w)} side="front" size={36} />
+                  <BodyMap muscleRanks={worked(w)} side="back" size={36} />
+                </View>
               </View>
             </Pressable>
           ))}
